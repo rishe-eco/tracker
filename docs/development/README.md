@@ -25,7 +25,7 @@
 | SR3 | Quick capture and item settings: the top bar and its Add control, `N`, the capture sheet and `captureAction`; the review setting on the action, interval and routine forms; no estimate or start time required; and the nine re-review items from SR0/SR1 | [SR3.md](SR3.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR4 | Session API: shell, look-back, gap: `rhythmSession` and `startSession`, the look-back's fixed range and its items (PD-13), `answerItem` with follow-ups, Confirm these and Skip the rest, "Don't ask", the gap block and its choice; API only | [SR4.md](SR4.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR5 | Session API: look-ahead, next session, Finish: `rhythmLookAhead` (the next date and its pre-fill, the days up to it, "No date yet", "From before", "From the gap"), `setNextDate` with gathering, `markShown`, `letAllGo`, `planItem`, `removeItem`, `completeLookAhead`, `setWhenWhere` and `finishSession`; API only | [SR5.md](SR5.md) | verified 2026-11-19 (on local `main`, not pushed) |
-| SR6 | Session screens: shell and look-back | | |
+| SR6 | Session screens: shell and look-back: `/session` without the app's navigation (`AppTopBar` barless, `N` kept), the header and resume, the look-back with the gap card, Confirm these, four answers and follow-ups with day chips, "Don't ask" with undo, Skip the rest, every failed save; the Look ahead step a placeholder until SR7; Today's journal row wraps at 180 px | [SR6.md](SR6.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
 | SR7 | Session screens: look-ahead, when and where | | |
 | SR8 | The record query, `rhythmGate` | | |
 
