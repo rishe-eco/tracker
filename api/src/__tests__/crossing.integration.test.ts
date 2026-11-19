@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import { prisma, clearDb, createTestUser, makeCtx } from "../test/helpers";
 import { attachCrossedPending, setCrossed } from "../services/rhythm/crossing";
+import { gatheredActionKey } from "../services/actionGathering";
 
 const TODAY = "2026-12-01";
 const PAST = "2026-11-20";
@@ -133,6 +134,29 @@ describe("setCrossed — crossing", () => {
     expect(updated.forDate).toEqual(dateAt(TODAY));
     expect(updated.tbd).toBeNull();
     expect(updated.firstDueKey).toBe(FUTURE);
+  });
+
+  // Re-review item 8.
+  it("freezes a legacy gathered row's gatherKey before a crossing moves it", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const interval = await prisma.interval.create({
+      data: { title: "Daily", estimatedTimeMinutes: 15, userId: user.id },
+    });
+    const action = await makeAction(user.id, {
+      isGathered: true,
+      tbd: null,
+      forDate: dateAt(FUTURE),
+      startTimeOfDay: "09:00",
+      sourceType: "interval",
+      sourceId: interval.id,
+      gatherKey: null,
+    });
+    const before = gatheredActionKey(action);
+
+    const { action: updated } = await setCrossed(prisma, ctx, action.id, TODAY, true);
+    expect(updated.forDate).toEqual(dateAt(TODAY));
+    expect(updated.gatherKey).toBe(before);
   });
 
   it("never touches done", async () => {

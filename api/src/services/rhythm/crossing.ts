@@ -7,6 +7,7 @@
 import { Prisma } from "@prisma/client";
 import type { Action, PrismaClient } from "@prisma/client";
 import { ensureOwned } from "../../graphql/auth";
+import { gatheredActionKey } from "../actionGathering";
 import { withUserLock } from "../userLock";
 import { assertDateKey, freezeFirstDue, plannedDayData, plannedDayKey } from "./days";
 
@@ -86,6 +87,10 @@ async function crossOut(prisma: Db, action: Action, todayKey: string): Promise<C
       data: {
         ...plannedDayData(action, todayKey),
         firstDueKey: frozenFirstDueKey ?? todayKey,
+        // A legacy gathered row has no stored gatherKey (AC-6, no backfill):
+        // freeze its identity from where it sits NOW, before the move, or the
+        // next gathering run would not see it on its old day and recreate it.
+        ...(action.isGathered && action.gatherKey == null && { gatherKey: gatheredActionKey(action) }),
       },
     });
   }
