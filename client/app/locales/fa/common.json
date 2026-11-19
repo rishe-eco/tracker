@@ -79,7 +79,7 @@
     "day": "روز",
     "dayOptional": "روز (اختیاری)",
     "minutes": "دقیقه",
-    "minutesNeeded": "دقیقه — برای برنامه‌ریزی لازم است",
+    "minutesOptional": "دقیقه (اختیاری)",
     "minutesPlaceholder": "مثلاً 30",
     "clearDay": "حذف روز",
     "newAction": "کار جدید",
@@ -237,9 +237,7 @@
     "estimatedMin": "زمان تخمینی: {{min}} دقیقه",
     "noOtherDetails": "جزئیات دیگری ندارد",
     "errors": {
-      "estimatedRequiredWithDueDate": "وقتی تاریخ انجام تعیین شده، زمان تخمینی الزامی است.",
       "estimatedRange": "زمان تخمینی باید بین ۰ تا ۱۴۴۰ دقیقه باشد.",
-      "timeRequiredToday": "برای امروز باید ساعت را هم مشخص کنی (به قالب HH:mm).",
       "timeInvalid": "ساعت باید به قالب HH:mm باشد."
     },
     "clickToUpdate": "برای تغییر کلیک کن",
@@ -2477,6 +2475,41 @@
     }
   },
   "rhythm": {
+    "topBar": {
+      "add": "افزودن"
+    },
+    "capture": {
+      "dialogLabel": "کار جدید",
+      "titleLabel": "عنوان",
+      "titlePlaceholder": "چه کاری باید انجام بشه؟",
+      "dayLabel": "روز",
+      "today": "امروز",
+      "tomorrow": "فردا",
+      "pickDate": "یه تاریخ انتخاب کن…",
+      "pickDateLabel": "تاریخ",
+      "noDate": "هنوز تاریخ نداره",
+      "time": "ساعت",
+      "timeLabel": "ساعت (اختیاری)",
+      "submit": "اضافه کن",
+      "errors": {
+        "titleEmpty": "یه عنوان براش بنویس.",
+        "titleTooLong": "عنوان رو توی 200 نویسه نگه دار."
+      },
+      "added": {
+        "today": "به امروز اضافه شد",
+        "day": "به {{day}} اضافه شد",
+        "noDate": "اضافه شد، بدون تاریخ"
+      }
+    },
+    "reviewSetting": {
+      "label": "توی نشست",
+      "ask": "ازم بپرس",
+      "askHelp": "نشست بعدیت می‌پرسه چطور پیش رفت.",
+      "dontAsk": "نپرس",
+      "dontAskHelp": "هنوز می‌تونی خطش بزنی؛ هیچ نشستی درباره‌ش نمی‌پرسه.",
+      "justToKnow": "فقط برای اینکه بدونم",
+      "justToKnowHelp": "توی روزش به‌عنوان یادآور نشون داده می‌شه؛ چیزی برای خط زدن یا جواب دادن نیست."
+    },
     "staleBuild": {
       "message": "Tracker به‌روزرسانی شد.",
       "reload": "بارگذاری دوباره"

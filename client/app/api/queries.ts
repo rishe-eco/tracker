@@ -106,8 +106,8 @@ export const DELETE_ACTION = `
 `;
 
 export const UPDATE_ACTION = `
-  mutation UpdateAction($id: ID!, $title: String, $tbd: String, $done: Boolean, $priority: Priority, $estimatedTimeMinutes: Int, $startTimeOfDay: String, $projectId: ID) {
-    updateAction(id: $id, title: $title, tbd: $tbd, done: $done, priority: $priority, estimatedTimeMinutes: $estimatedTimeMinutes, startTimeOfDay: $startTimeOfDay, projectId: $projectId) {
+  mutation UpdateAction($id: ID!, $title: String, $tbd: String, $done: Boolean, $priority: Priority, $estimatedTimeMinutes: Int, $startTimeOfDay: String, $projectId: ID, $reviewSetting: ReviewSetting) {
+    updateAction(id: $id, title: $title, tbd: $tbd, done: $done, priority: $priority, estimatedTimeMinutes: $estimatedTimeMinutes, startTimeOfDay: $startTimeOfDay, projectId: $projectId, reviewSetting: $reviewSetting) {
       id
       title
       tbd
@@ -115,14 +115,15 @@ export const UPDATE_ACTION = `
       priority
       estimatedTimeMinutes
       startTimeOfDay
+      reviewSetting
       tags { id name color }
     }
   }
 `;
 
 export const ADD_ACTION = `
-  mutation AddAction($title: String!, $tbd: String, $projectId: String, $priority: Priority, $estimatedTimeMinutes: Int, $startTimeOfDay: String) {
-    addAction(title: $title, tbd: $tbd, projectId: $projectId, priority: $priority, estimatedTimeMinutes: $estimatedTimeMinutes, startTimeOfDay: $startTimeOfDay) {
+  mutation AddAction($title: String!, $tbd: String, $projectId: String, $priority: Priority, $estimatedTimeMinutes: Int, $startTimeOfDay: String, $reviewSetting: ReviewSetting) {
+    addAction(title: $title, tbd: $tbd, projectId: $projectId, priority: $priority, estimatedTimeMinutes: $estimatedTimeMinutes, startTimeOfDay: $startTimeOfDay, reviewSetting: $reviewSetting) {
       id
       title
       tbd
@@ -130,6 +131,7 @@ export const ADD_ACTION = `
       priority
       estimatedTimeMinutes
       startTimeOfDay
+      reviewSetting
       tags { id name color }
     }
   }
@@ -137,6 +139,18 @@ export const ADD_ACTION = `
 
 // toggleAction is gone (session rhythm SR1, AC-17): setCrossed is the only
 // control left, and it never touches `done`.
+// Quick capture (session rhythm SR3): a standalone "ask me" action. todayKey is
+// the client's day at save, not at open.
+export const CAPTURE_ACTION = `
+mutation CaptureAction($title: String!, $todayKey: String!, $dateKey: String, $noDate: Boolean, $startTimeOfDay: String) {
+  captureAction(title: $title, todayKey: $todayKey, dateKey: $dateKey, noDate: $noDate, startTimeOfDay: $startTimeOfDay) {
+    id
+    title
+    tbd
+  }
+}
+`
+
 export const SET_CROSSED = `
 mutation SetCrossed($id: ID!, $todayKey: String!, $crossed: Boolean!) {
   setCrossed(id: $id, todayKey: $todayKey, crossed: $crossed) {
@@ -188,6 +202,7 @@ export const GET_ACTION = `
       done
       estimatedTimeMinutes
       startTimeOfDay
+      reviewSetting
       isGathered
       sourceType
       project {
@@ -495,6 +510,7 @@ export const GET_INTERVAL = `
       customRepeatRule
       predictedToDoTime
       estimatedTimeMinutes
+      reviewSetting
       steps {
         id
         title
@@ -523,6 +539,7 @@ export const ADD_INTERVAL = `
     $goalId: ID
     $milestoneId: ID
     $projectId: ID
+    $reviewSetting: ReviewSetting
   ) {
     addInterval(
       title: $title
@@ -538,6 +555,7 @@ export const ADD_INTERVAL = `
       goalId: $goalId
       milestoneId: $milestoneId
       projectId: $projectId
+      reviewSetting: $reviewSetting
     ) {
       id
       title
@@ -568,6 +586,7 @@ export const UPDATE_INTERVAL = `
     $goalId: ID
     $milestoneId: ID
     $projectId: ID
+    $reviewSetting: ReviewSetting
   ) {
     updateInterval(
       id: $id
@@ -584,6 +603,7 @@ export const UPDATE_INTERVAL = `
       goalId: $goalId
       milestoneId: $milestoneId
       projectId: $projectId
+      reviewSetting: $reviewSetting
     ) {
       id
       title
@@ -616,6 +636,7 @@ export const GET_ROUTINES = `
       timeOfDayBlocks
       timerDurationMinutes
       estimatedTimeMinutes
+      reviewSetting
       steps {
         id
         title
@@ -655,6 +676,7 @@ export const ADD_ROUTINE = `
     $timeOfDayBlocks: [String!]
     $timerDurationMinutes: Int
     $steps: [RoutineStepInput!]
+    $reviewSetting: ReviewSetting
   ) {
     addRoutine(
       title: $title
@@ -664,6 +686,7 @@ export const ADD_ROUTINE = `
       timeOfDayBlocks: $timeOfDayBlocks
       timerDurationMinutes: $timerDurationMinutes
       steps: $steps
+      reviewSetting: $reviewSetting
     ) {
       id
       title
@@ -686,6 +709,7 @@ export const UPDATE_ROUTINE = `
     $timeOfDayBlocks: [String!]
     $timerDurationMinutes: Int
     $steps: [RoutineStepInput!]
+    $reviewSetting: ReviewSetting
   ) {
     updateRoutine(
       id: $id
@@ -696,6 +720,7 @@ export const UPDATE_ROUTINE = `
       timeOfDayBlocks: $timeOfDayBlocks
       timerDurationMinutes: $timerDurationMinutes
       steps: $steps
+      reviewSetting: $reviewSetting
     ) {
       id
       title

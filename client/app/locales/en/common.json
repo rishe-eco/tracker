@@ -79,7 +79,7 @@
     "day": "Day",
     "dayOptional": "Day (optional)",
     "minutes": "Minutes",
-    "minutesNeeded": "Minutes — needed to schedule",
+    "minutesOptional": "Minutes (optional)",
     "minutesPlaceholder": "e.g. 30",
     "clearDay": "Clear day",
     "newAction": "New action",
@@ -237,9 +237,7 @@
     "estimatedMin": "Estimated: {{min}} min",
     "noOtherDetails": "No other details",
     "errors": {
-      "estimatedRequiredWithDueDate": "Estimated time is required when a due date is set.",
       "estimatedRange": "Estimated time must be between 0 and 1440 minutes (24 hours).",
-      "timeRequiredToday": "Time is required when the date is today (use HH:mm).",
       "timeInvalid": "Time must be in HH:mm format."
     },
     "clickToUpdate": "click to update",
@@ -2495,6 +2493,41 @@
     }
   },
   "rhythm": {
+    "topBar": {
+      "add": "Add"
+    },
+    "capture": {
+      "dialogLabel": "New action",
+      "titleLabel": "Title",
+      "titlePlaceholder": "What needs doing?",
+      "dayLabel": "Day",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "pickDate": "Pick a date…",
+      "pickDateLabel": "Date",
+      "noDate": "No date yet",
+      "time": "Time",
+      "timeLabel": "Time (optional)",
+      "submit": "Add",
+      "errors": {
+        "titleEmpty": "Give it a title.",
+        "titleTooLong": "Keep the title to 200 characters."
+      },
+      "added": {
+        "today": "Added to today",
+        "day": "Added to {{day}}",
+        "noDate": "Added, no date"
+      }
+    },
+    "reviewSetting": {
+      "label": "In the session",
+      "ask": "Ask me",
+      "askHelp": "Your next session asks how it went.",
+      "dontAsk": "Don't ask",
+      "dontAskHelp": "You can still cross it out; no session asks about it.",
+      "justToKnow": "Just to know",
+      "justToKnowHelp": "Shown on its day as a reminder; nothing to cross out or answer."
+    },
     "staleBuild": {
       "message": "Tracker was updated.",
       "reload": "Reload"

@@ -137,7 +137,7 @@ describe("ActionPreview cross-out (SR1, toggleAction is gone)", () => {
   // Re-review item 5: SR1 left a failed save on screen as the person left it,
   // with "Not saved." under it, rather than putting the control back.
   it("a failed save keeps the row crossed and shows Not saved. (re-review item 5)", async () => {
-    mockCall.mockImplementationOnce(async () => null);
+    mockCall.mockImplementationOnce(async () => null as any);
     renderAction({ action: makeAction({ crossedPending: false }) });
     fireEvent.click(screen.getByRole("button", { pressed: false }));
     await screen.findByText("rhythm.notSaved.message");

@@ -279,7 +279,7 @@ export default function ActionPreview({
   // row's quick reschedule button on ignored actions.
   const postponeModal = postponeModalOpen && (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true"
       onClick={() => setPostponeModalOpen(false)}
     >
       <div

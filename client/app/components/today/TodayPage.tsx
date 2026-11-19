@@ -28,6 +28,7 @@ import { toLocalDateString, addDaysToDateKey } from "~/utils/dateUtils";
 import { useAppDate } from "~/i18n/useAppDate";
 import ModuleIntroOverlay from "~/components/onboarding/ModuleIntroOverlay";
 import JournalQuickAdd from "~/components/journals/JournalQuickAdd";
+import { CAPTURED_EVENT, type CapturedEventDetail } from "~/components/capture/events";
 import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import SessionLine, { type RhythmStatus } from "./SessionLine";
@@ -151,6 +152,19 @@ export default function TodayPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [todayKey]);
+
+  // A capture that landed on today appears in its place at once (J2.7): the top
+  // bar announces it, and Today re-reads its own list.
+  useEffect(() => {
+    const onCaptured = (e: Event) => {
+      if ((e as CustomEvent<CapturedEventDetail>).detail?.dateKey !== todayKey) return;
+      call({ query: GET_DAY_LIST, variables: { dateKey: todayKey } }).then((res: any) => {
+        if (res) setItems(res.dayList ?? []);
+      });
+    };
+    window.addEventListener(CAPTURED_EVENT, onCaptured);
+    return () => window.removeEventListener(CAPTURED_EVENT, onCaptured);
+  }, [call, todayKey]);
 
   // The one line the Skills Engine is allowed on Today (00-skills-engine.md
   // §12), now without its number (PD-9, AC-61): due reviews and a due probe

@@ -51,7 +51,7 @@ export default function ModuleIntroOverlay({ moduleKey, steps }: Props) {
   const step = steps[current];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm" role="dialog" aria-modal="true">
       <div className="relative w-full max-w-md rounded-xl border bg-background p-6 shadow-xl mx-4">
         {/* Header */}
         <div className="flex items-center justify-between mb-4">

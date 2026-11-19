@@ -20,6 +20,7 @@ import ResponsiveNavigation from "./layout/ResponsiveNavigation";
 import { getSidebarItems, getBottomBarItems } from "./layout/navigationItems";
 import { isInternalPage } from "./layout/pathUtils";
 import { useAuth } from "./components/auth/AuthContext";
+import AppTopBar from "./components/capture/AppTopBar";
 import StaleBuildNotice from "./components/rhythm/StaleBuildNotice";
 import { useApi } from "./api/useApi";
 import { ENSURE_RHYTHM } from "./api/queries";
@@ -68,6 +69,8 @@ export function ProtectedAppLayout() {
         hideBottomBar={internal}
       />
       <div className={cn("flex-1 flex flex-col min-h-0", !internal && "pb-16")}>
+        {/* AC-23: the add control and N, on every protected page, never on sign-in. */}
+        {isAuthenticated && !isPublic && <AppTopBar />}
         <Outlet />
       </div>
     </div>
