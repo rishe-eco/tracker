@@ -21,7 +21,7 @@
 |---|---|---|---|
 | SR0 | Schema and the shared day rules: four tables, the new action/interval/routine columns, the day-planning rules, the gathering horizon and `gatherKey` dedup, and the stale-build reload line | [SR0.md](SR0.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR1 | Crossing out, everywhere: the cross-out control and crossing API across the project page, actions list and Focus, "Moves at your next session", `toggleAction` gone, and the shared failure line and hit-area helper | [SR1.md](SR1.md) | verified 2026-11-19 (on local `main`, not pushed) |
-| SR2 | Today, with the gate retired | | |
+| SR2 | Today, with the gate retired: the list on `dayList`, the session line, the fold, Move up/down and hold-to-drag, the empty and failed states; the wizards and pre/after-day API gone; `ensureRhythm` on first load | [SR2.md](SR2.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
 | SR3 | Quick capture and item settings | | |
 | SR4 | Session API: shell, look-back, gap | | |
 | SR5 | Session API: look-ahead, next session, Finish | | |
