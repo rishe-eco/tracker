@@ -222,6 +222,18 @@ describe("setCrossed — uncrossing", () => {
     expect(after.tbd).toEqual(dateAt(elsewhere));
   });
 
+  // Re-review item 3.
+  it("concurrent crosses and uncrosses of one action never throw", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await makeAction(user.id, { tbd: dateAt(FUTURE), firstDueKey: FUTURE });
+    const calls = Array.from({ length: 40 }, (_, i) => setCrossed(prisma, ctx, action.id, TODAY, i % 5 !== 4));
+    const results = await Promise.allSettled(calls);
+    expect(results.filter((r) => r.status === "rejected")).toEqual([]);
+    const records = await prisma.dayRecord.findMany({ where: { actionId: action.id } });
+    expect(records.length).toBeLessThanOrEqual(1);
+  });
+
   it("uncrossing something never crossed is a no-op", async () => {
     const user = await createTestUser();
     const ctx = makeCtx(user);

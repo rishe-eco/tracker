@@ -4,8 +4,10 @@
  * list, Focus and Today alike. Never touches `Action.done` — that moves only
  * through the look-back's `answerItem` (SR4, §6 "The `done` invariant").
  */
+import { Prisma } from "@prisma/client";
 import type { Action, PrismaClient } from "@prisma/client";
 import { ensureOwned } from "../../graphql/auth";
+import { withUserLock } from "../userLock";
 import { assertDateKey, freezeFirstDue, plannedDayData, plannedDayKey } from "./days";
 
 export type CrossResult = {
@@ -40,20 +42,40 @@ export async function setCrossed(
   crossed: boolean
 ): Promise<CrossResult> {
   assertDateKey(todayKey);
-  const action = await prisma.action.findUnique({ where: { id: actionId } });
-  ensureOwned(action, ctx);
+  // One interactive transaction: the move and its day record land together or
+  // not at all. Calls for one action also queue in-process (SQLite is a single
+  // writer, and two deferred transactions that read then write answer each
+  // other with SQLITE_BUSY). If two upserts still race to create the record,
+  // the loser gets P2002; running again finds the winner's row and updates it.
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await withUserLock(`cross:${actionId}`, () => prisma.$transaction(
+        async (tx) => {
+          const action = await tx.action.findUnique({ where: { id: actionId } });
+          ensureOwned(action, ctx);
 
-  if (action.reviewSetting === "justToKnow") {
-    throw new Error(`A "just to know" item can't be crossed out.`);
-  }
-  if (action.actionFate != null) {
-    throw new Error("That item is set aside.");
-  }
+          if (action.reviewSetting === "justToKnow") {
+            throw new Error(`A "just to know" item can't be crossed out.`);
+          }
+          if (action.actionFate != null) {
+            throw new Error("That item is set aside.");
+          }
 
-  return crossed ? crossOut(prisma, action, todayKey) : uncross(prisma, action, todayKey);
+          return crossed ? crossOut(tx, action, todayKey) : uncross(tx, action, todayKey);
+        },
+        { maxWait: 10_000, timeout: 10_000 }
+      ));
+    } catch (err) {
+      const uniqueRace = err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+      if (!uniqueRace || attempt >= 2) throw err;
+    }
+  }
 }
 
-async function crossOut(prisma: PrismaClient, action: Action, todayKey: string): Promise<CrossResult> {
+/** The client a step runs on: the transaction's, or the plain one in a caller's own test. */
+type Db = Prisma.TransactionClient;
+
+async function crossOut(prisma: Db, action: Action, todayKey: string): Promise<CrossResult> {
   const currentKey = plannedDayKey(action);
   const moved = currentKey !== todayKey;
   let updated = action;
@@ -88,7 +110,7 @@ async function crossOut(prisma: PrismaClient, action: Action, todayKey: string):
   return { action: updated, moved };
 }
 
-async function uncross(prisma: PrismaClient, action: Action, todayKey: string): Promise<CrossResult> {
+async function uncross(prisma: Db, action: Action, todayKey: string): Promise<CrossResult> {
   const record = await prisma.dayRecord.findUnique({
     where: { actionId_dateKey: { actionId: action.id, dateKey: todayKey } },
   });
