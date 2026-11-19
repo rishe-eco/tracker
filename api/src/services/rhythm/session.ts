@@ -282,6 +282,15 @@ async function writeSession<T>(
   }
 }
 
+/**
+ * PD-8: a write whose `todayKey` is before the session's own date is a
+ * continue on an earlier day, refused as `startSession` refuses it. Without it
+ * a move could land on a day of the look-back and list the action twice.
+ */
+function refuseBeforeSessionDay(session: RhythmSession, todayKey: string): void {
+  if (todayKey < session.dateKey) throw new Error("A session can't continue before the day it started.");
+}
+
 // ── answers ───────────────────────────────────────────────────────────────
 
 /** What a follow-up is allowed to follow (card decision 4). */
@@ -334,6 +343,7 @@ export async function answerItem(
   }
 
   return writeSession(prisma, ctx, sessionId, async (tx, session) => {
+    refuseBeforeSessionDay(session, todayKey);
     const action = await tx.action.findUnique({ where: { id: actionId } });
     ensureOwned(action, ctx);
     // A day outside the days being shown, or an action not asked about there.
@@ -451,7 +461,8 @@ export async function setDontAsk(
   todayKey: string
 ): Promise<boolean> {
   assertDateKey(todayKey);
-  return writeSession(prisma, ctx, sessionId, async (tx) => {
+  return writeSession(prisma, ctx, sessionId, async (tx, session) => {
+    refuseBeforeSessionDay(session, todayKey);
     const action = await tx.action.findUnique({ where: { id: actionId } });
     ensureOwned(action, ctx);
     const from: "ask" | "dontAsk" = on ? "ask" : "dontAsk";

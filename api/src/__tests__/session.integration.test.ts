@@ -291,6 +291,22 @@ describe("answerItem (AC-33 to AC-36, AC-65, AC-66)", () => {
     expect((await prisma.action.findUniqueOrThrow({ where: { id: a.id } })).tbd).toEqual(at(d(12)));
   });
 
+  it("a write whose todayKey is before the session's date is refused (PD-8), so a move can't land in the range and list an item twice", async () => {
+    // verify SR4: a todayKey before the session's own date let a move land on
+    // a day of the look-back, and the action was listed on both days.
+    const { user, ctx } = await setup(d(0));
+    const s = await startSession(prisma, ctx, d(5)); // range d0..d4, gap d0..d1
+    const a = await makeAction(user.id, d(3));
+    const msg = "A session can't continue before the day it started.";
+    await expect(answerItem(prisma, ctx, {
+      sessionId: s.id, actionId: a.id, dateKey: d(3), answer: "partly", followUp: "moved", moveToKey: d(4), todayKey: d(4),
+    })).rejects.toThrow(msg);
+    await expect(setDontAsk(prisma, ctx, s.id, a.id, true, d(4))).rejects.toThrow(msg);
+    expect(ids(await rhythmSession(prisma, user.id, d(5)))).toEqual([a.id]);
+    expect(await prisma.dayRecord.count()).toBe(0);
+    expect((await prisma.action.findUniqueOrThrow({ where: { id: a.id } })).reviewSetting).toBe("ask");
+  });
+
   it("restores the fate an answer set when it changes (AC-66), including a non-null prior fate", async () => {
     const { user, ctx } = await setup(d(0));
     const s = await startSession(prisma, ctx, d(3));
@@ -505,9 +521,10 @@ describe("the gap (AC-49, AC-50, AC-57; J4.3 to J4.6)", () => {
 
   it("with Fill in, a gap day can be answered; without it, Not found", async () => {
     const { ctx, first, view } = await gapSetup();
-    await expect(answer(ctx, view.id, first.id, d(0), "happened")).rejects.toThrow("Not found");
+    // todayKey is the session's own day (d15): a key before it is refused (PD-8).
+    await expect(answer(ctx, view.id, first.id, d(0), "happened", { todayKey: d(15) })).rejects.toThrow("Not found");
     await setGapChoice(prisma, ctx, view.id, "fillIn");
-    await answer(ctx, view.id, first.id, d(0), "happened");
+    await answer(ctx, view.id, first.id, d(0), "happened", { todayKey: d(15) });
   });
 
   it("the stored list is capped at 200, in day order", async () => {
