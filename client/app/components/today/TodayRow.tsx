@@ -135,7 +135,7 @@ export default function TodayRow({
           aria-label={t("rhythm.today.orderHandle", { title: action.title })}
           aria-haspopup={hasMenu ? "menu" : undefined}
           aria-expanded={hasMenu ? menuOpen : undefined}
-          className="touch-none cursor-grab rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
+          className="relative touch-none cursor-grab rounded p-1.5 text-muted-foreground before:absolute before:-inset-2 before:content-[''] hover:bg-muted hover:text-foreground active:cursor-grabbing"
         >
           <GripVertical className="h-4 w-4" />
         </button>

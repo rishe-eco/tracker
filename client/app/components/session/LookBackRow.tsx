@@ -248,7 +248,7 @@ export default function LookBackRow({
         <button
           type="button"
           disabled={dimmed}
-          className="inline-flex min-h-11 items-center text-sm text-muted-foreground underline hover:no-underline disabled:pointer-events-none"
+          className="relative inline-flex min-h-11 items-center text-sm text-muted-foreground underline before:absolute before:inset-y-0 before:start-1/2 before:w-11 before:-translate-x-1/2 before:content-[''] hover:no-underline disabled:pointer-events-none rtl:before:translate-x-1/2"
           onClick={dontAsk}
         >
           {t("rhythm.session.dontAsk")}

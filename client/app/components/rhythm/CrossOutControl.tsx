@@ -20,8 +20,8 @@ type ControlProps = {
  *
  * Visually a `size-4` square, like the checkbox's slot it replaces — but
  * PD-16 wants a 44×44 px hit area regardless, so a `::before` extends the
- * tappable zone 14 px past the square on every side (16 + 14 + 14 = 44)
- * without widening what the eye sees. The 14 px trailing bleed would
+ * tappable zone 15 px past the 14 px padding box (1 px border: 14 + 15 + 15 = 44; 14 gave 42)
+ * without widening what the eye sees. The 15 px trailing bleed would
  * otherwise sit under whatever a row places right next to the control (a
  * title, usually a link) — later in paint order, so it would win every tap
  * there — hence the built-in trailing margin, bigger than the bleed, rather
@@ -41,7 +41,7 @@ export default function CrossOutControl({ crossed, onToggle, title, disabled, cl
         onToggle();
       }}
       className={cn(
-        "relative me-4 size-4 shrink-0 rounded-[4px] border shadow-xs transition-colors before:absolute before:-inset-[14px] before:content-[''] disabled:cursor-not-allowed disabled:opacity-50",
+        "relative me-4 size-4 shrink-0 rounded-[4px] border shadow-xs transition-colors before:absolute before:-inset-[15px] before:content-[''] disabled:cursor-not-allowed disabled:opacity-50",
         crossed ? "border-primary bg-primary" : "border-input bg-transparent hover:bg-muted",
         className
       )}
