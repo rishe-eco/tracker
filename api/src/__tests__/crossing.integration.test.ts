@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterAll } from "vitest";
 import { prisma, clearDb, createTestUser, makeCtx } from "../test/helpers";
 import { attachCrossedPending, setCrossed } from "../services/rhythm/crossing";
+import { queryResolvers } from "../graphql/resolvers/query";
 import { gatheredActionKey } from "../services/actionGathering";
 
 const TODAY = "2026-12-01";
@@ -317,6 +318,21 @@ describe("setCrossed — refusals (PD-19, convention 1)", () => {
 });
 
 describe("attachCrossedPending (AC-75)", () => {
+  // Re-review item 7: the actions list is batched, not one query per row.
+  it("the actions query sets crossedPending on every row itself", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const crossed = await makeAction(user.id, { tbd: dateAt(TODAY) });
+    await makeAction(user.id, { tbd: dateAt(TODAY) });
+    await setCrossed(prisma, ctx, crossed.id, TODAY, true);
+
+    const rows: any[] = await (queryResolvers as any).actions(null, {}, ctx);
+    expect(rows).toHaveLength(2);
+    // Set on the row by the batch, so the type resolver never queries per row.
+    expect(rows.every((r) => typeof r.crossedPending === "boolean")).toBe(true);
+    expect(rows.find((r) => r.id === crossed.id).crossedPending).toBe(true);
+  });
+
   it("is true only for a crossed, unanswered, not-done action", async () => {
     const user = await createTestUser();
     const ctx = makeCtx(user);

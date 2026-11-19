@@ -59,12 +59,16 @@ const reflect = <TArgs,>(resolver: (parent: any, args: TArgs, ctx: any) => any) 
   requireAuth<TArgs>(requireReflectSession<TArgs>(resolver));
 
 export const queryResolvers = {
-  actions: requireAuth((_, __, ctx) =>
-    ctx.prisma.action.findMany({
+  // crossedPending is batched here too (re-review item 7): the actions list
+  // reads it on every row, so the type resolver's fallback would be N queries.
+  actions: requireAuth(async (_, __, ctx) => {
+    const actions = await ctx.prisma.action.findMany({
       where: { userId: ctx.user.id },
       orderBy: { createdAt: "desc" },
-    })
-  ),
+    });
+    await attachCrossedPending(ctx.prisma, actions);
+    return actions;
+  }),
   action: requireAuth((_, { id }: any, ctx) =>
     ctx.prisma.action.findFirst({
       where: { id, userId: ctx.user.id },
