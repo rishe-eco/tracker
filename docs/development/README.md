@@ -22,8 +22,8 @@
 | SR0 | Schema and the shared day rules: four tables, the new action/interval/routine columns, the day-planning rules, the gathering horizon and `gatherKey` dedup, and the stale-build reload line | [SR0.md](SR0.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR1 | Crossing out, everywhere: the cross-out control and crossing API across the project page, actions list and Focus, "Moves at your next session", `toggleAction` gone, and the shared failure line and hit-area helper | [SR1.md](SR1.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR2 | Today, with the gate retired: the list on `dayList`, the session line, the fold, Move up/down and hold-to-drag, the empty and failed states; the wizards and pre/after-day API gone; `ensureRhythm` on first load | [SR2.md](SR2.md) | verified 2026-11-19 (on local `main`, not pushed) |
-| SR3 | Quick capture and item settings: the top bar and its Add control, `N`, the capture sheet and `captureAction`; the review setting on the action, interval and routine forms; no estimate or start time required; and the nine re-review items from SR0/SR1 | [SR3.md](SR3.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
-| SR4 | Session API: shell, look-back, gap | | |
+| SR3 | Quick capture and item settings: the top bar and its Add control, `N`, the capture sheet and `captureAction`; the review setting on the action, interval and routine forms; no estimate or start time required; and the nine re-review items from SR0/SR1 | [SR3.md](SR3.md) | verified 2026-11-19 (on local `main`, not pushed) |
+| SR4 | Session API: shell, look-back, gap: `rhythmSession` and `startSession`, the look-back's fixed range and its items (PD-13), `answerItem` with follow-ups, Confirm these and Skip the rest, "Don't ask", the gap block and its choice; API only | [SR4.md](SR4.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
 | SR5 | Session API: look-ahead, next session, Finish | | |
 | SR6 | Session screens: shell and look-back | | |
 | SR7 | Session screens: look-ahead, when and where | | |
