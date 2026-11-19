@@ -13,7 +13,7 @@ import type { LinksFunction } from "react-router";
 import OnboardingSlideshow from "~/components/onboarding/OnboardingSlideshow";
 import { OnboardingTourProvider } from "~/components/onboarding/OnboardingTourContext";
 import "./app.css";
-import React from "react";
+import React, { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { cn } from "~/lib/utils";
 import ResponsiveNavigation from "./layout/ResponsiveNavigation";
@@ -21,14 +21,28 @@ import { getSidebarItems, getBottomBarItems } from "./layout/navigationItems";
 import { isInternalPage } from "./layout/pathUtils";
 import { useAuth } from "./components/auth/AuthContext";
 import StaleBuildNotice from "./components/rhythm/StaleBuildNotice";
+import { useApi } from "./api/useApi";
+import { ENSURE_RHYTHM } from "./api/queries";
+import { toLocalDateString } from "./utils/dateUtils";
 
 export function ProtectedAppLayout() {
   const { t } = useTranslation();
   const { isAuthenticated, ready } = useAuth();
   const location = useLocation();
+  const { call } = useApi();
 
   const publicRoutes = ["/login", "/register"];
   const isPublic = publicRoutes.includes(location.pathname);
+
+  // Session rhythm (build plan §5 SR2, AC-1): the first page of any kind, of
+  // any kind, sets the switch date. Idempotent and gathering-locked on the
+  // server (`ensureRhythm`), so StrictMode's double mount effect is harmless —
+  // no client guard is added here, since one would also hide a real failure.
+  useEffect(() => {
+    if (isAuthenticated && ready) {
+      call({ query: ENSURE_RHYTHM, variables: { todayKey: toLocalDateString(new Date()) } });
+    }
+  }, [isAuthenticated, ready, call]);
 
   if (!ready) return null; // wait for hydration
 
