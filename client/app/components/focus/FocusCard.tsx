@@ -1,8 +1,9 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "~/api/useApi";
 import { SET_CROSSED, UPDATE_FOCUS_PERIOD } from "~/api/queries";
 import { ConfirmDialog } from "~/components/ui/confirm-dialog";
+import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import AddActionForm from "./AddActionForm";
 import CardMenu from "./CardMenu";
 import FocusProjectCard from "./FocusProjectCard";
@@ -34,6 +35,10 @@ export default function FocusCard({ project, period, todayKey, onChanged, onComp
   const [error, setError] = useState<string | null>(null);
   // A second tap while the toggle is in flight would undo the first.
   const pending = useRef(false);
+  // A failed crossing stays as the person set it, with "Not saved." under the
+  // row (SR1's trap), until a retry saves or the page re-reads the project.
+  const [crossIntent, setCrossIntent] = useState<Record<string, boolean>>({});
+  useEffect(() => setCrossIntent({}), [project]);
 
   // toggleAction is gone (SR1): the control crosses or uncrosses — it never
   // touches `done`, so the row stays and Focus's progress doesn't move
@@ -45,7 +50,7 @@ export default function FocusCard({ project, period, todayKey, onChanged, onComp
       setError(null);
       const res = await call({ query: SET_CROSSED, variables: { id: action.id, todayKey, crossed } });
       if (!res) {
-        setError(t("focus.saveError"));
+        setCrossIntent((cur) => ({ ...cur, [action.id]: crossed }));
         return;
       }
       if (crossed) onCompleted(action);
@@ -75,23 +80,32 @@ export default function FocusCard({ project, period, todayKey, onChanged, onComp
   };
 
   const projectHref = `/activities/project/${project.id}`;
+  const shownProject: FocusProject = Object.keys(crossIntent).length
+    ? {
+        ...project,
+        actions: project.actions.map((a) => (a.id in crossIntent ? { ...a, crossedPending: crossIntent[a.id] } : a)),
+      }
+    : project;
 
   return (
     <div className="space-y-1">
       <FocusProjectCard
-        project={project}
+        project={shownProject}
         onToggleCrossed={crossOrUncross}
         onDayClick={(a) => setRescheduleId((cur) => (cur === a.id ? null : a.id))}
-        renderBelowRow={(a) =>
-          rescheduleId === a.id ? (
-            <ReschedulePopover
-              action={a}
-              todayKey={todayKey}
-              onSaved={onChanged}
-              onClose={() => setRescheduleId(null)}
-            />
-          ) : null
-        }
+        renderBelowRow={(a) => (
+          <>
+            {a.id in crossIntent && <NotSavedLine onRetry={() => crossOrUncross(a, crossIntent[a.id])} />}
+            {rescheduleId === a.id ? (
+              <ReschedulePopover
+                action={a}
+                todayKey={todayKey}
+                onSaved={onChanged}
+                onClose={() => setRescheduleId(null)}
+              />
+            ) : null}
+          </>
+        )}
         onAddAction={() => setAdding(true)}
         addForm={
           adding ? (

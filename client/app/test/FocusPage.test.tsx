@@ -12,6 +12,7 @@ const day = (n: number) => addDaysToDateKey(TODAY, n);
 let overview: any = { lookback: null, active: null, upcoming: null };
 let ranges: any[] = [];
 let pickerProjects: any[] = [];
+let failSetCrossed: "never" | "all" | "uncross" = "never";
 
 const mockCall = vi.fn(async (opts?: any) => {
   const q = String(opts?.query ?? "");
@@ -23,6 +24,7 @@ const mockCall = vi.fn(async (opts?: any) => {
   // Like the server, SetCrossed changes what the next overview returns — it
   // never touches `done` (toggleAction is gone, SR1).
   if (q.includes("SetCrossed")) {
+    if (failSetCrossed === "all" || (failSetCrossed === "uncross" && opts.variables.crossed === false)) return null;
     for (const p of overview.active?.projects ?? []) {
       for (const a of p.actions) if (a.id === opts.variables.id) a.crossedPending = opts.variables.crossed;
     }
@@ -99,6 +101,7 @@ beforeEach(() => {
   overview = { lookback: null, active: null, upcoming: null };
   ranges = [];
   pickerProjects = [];
+  failSetCrossed = "never";
 });
 
 describe("FocusPage — states (spec §4.1)", () => {
@@ -259,6 +262,36 @@ describe("Row actions (spec §4.4)", () => {
     await waitFor(() => expect(callsTo("SetCrossed")).toHaveLength(2));
     expect(callsTo("SetCrossed")[1][0].variables).toEqual({ id: "a1", todayKey: TODAY, crossed: false });
     expect(screen.queryByTestId("focus-undo-toast")).toBeNull();
+  });
+
+  // Re-review item 5: a failed save leaves the row as the person set it, with
+  // "Not saved." under it, and a failed Undo says so instead of vanishing.
+  it("a failed cross stays crossed with Not saved. under it (re-review item 5)", async () => {
+    activeWith([project("p1", "Beta launch", four())]);
+    failSetCrossed = "all";
+    render(<FocusPage />);
+    await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
+    fireEvent.click(crossControlOf("Fix login"));
+    await waitFor(() => expect(screen.getByText("rhythm.notSaved.message")).not.toBeNull());
+    expect(
+      screen.getByRole("button", { name: 'rhythm.crossOut.uncross {"title":"Fix login"}' }).getAttribute("aria-pressed")
+    ).toBe("true");
+    expect(screen.queryByTestId("focus-undo-toast")).toBeNull();
+  });
+
+  it("a failed Undo shows Not saved. instead of ignoring the null result (re-review item 5)", async () => {
+    activeWith([project("p1", "Beta launch", four())]);
+    render(<FocusPage />);
+    await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
+    fireEvent.click(crossControlOf("Fix login"));
+    await waitFor(() => expect(screen.getByTestId("focus-undo-toast")).not.toBeNull());
+    failSetCrossed = "uncross";
+    fireEvent.click(screen.getByText("focus.undo"));
+    await waitFor(() => expect(screen.getByText("rhythm.notSaved.message")).not.toBeNull());
+    failSetCrossed = "never";
+    fireEvent.click(screen.getByText("rhythm.notSaved.tryAgain"));
+    await waitFor(() => expect(screen.queryByText("rhythm.notSaved.message")).toBeNull());
+    expect(callsTo("SetCrossed").filter((c) => c[0].variables.crossed === false)).toHaveLength(2);
   });
 
   it("a second crossing replaces the toast and leaves the first crossed (PD-7)", async () => {

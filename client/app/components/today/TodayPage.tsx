@@ -176,8 +176,16 @@ export default function TodayPage() {
     );
   }, [call, todayKey]);
 
-  const visibleItems = useMemo(() => (items ?? []).filter((i) => !i.crossed), [items]);
-  const crossedItems = useMemo(() => (items ?? []).filter((i) => i.crossed), [items]);
+  // A row whose save failed stays where the person left it, but on the open
+  // list: "Not saved." in a closed fold would never be seen.
+  const visibleItems = useMemo(
+    () => (items ?? []).filter((i) => !i.crossed || failedCrossIds.has(i.action.id)),
+    [items, failedCrossIds]
+  );
+  const crossedItems = useMemo(
+    () => (items ?? []).filter((i) => i.crossed && !failedCrossIds.has(i.action.id)),
+    [items, failedCrossIds]
+  );
   const timedVisible = useMemo(() => visibleItems.filter((i) => i.action.startTimeOfDay), [visibleItems]);
   const anyTimeVisible = useMemo(() => visibleItems.filter((i) => !i.action.startTimeOfDay), [visibleItems]);
   const timedPositions = useMemo(() => groupPositions(timedVisible), [timedVisible]);
@@ -187,7 +195,8 @@ export default function TodayPage() {
   }, []);
 
   // SR1's setCrossed, reused: never touches `done` (§6 "The `done`
-  // invariant"). A null result (useApi's D-5) shows NotSavedLine and reverts.
+  // invariant"). A null result (useApi's D-5) shows NotSavedLine and keeps the
+  // row as the person set it (SR1's trap), never reverting it.
   const performCross = useCallback(
     async (actionId: string, nextCrossed: boolean) => {
       pendingCrossRef.current.set(actionId, nextCrossed);
@@ -198,7 +207,6 @@ export default function TodayPage() {
       });
       if (!res?.setCrossed) {
         setFailedCrossIds((prev) => new Set(prev).add(actionId));
-        setItemCrossed(actionId, !nextCrossed);
         return;
       }
       setFailedCrossIds((prev) => {

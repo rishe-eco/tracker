@@ -10,6 +10,7 @@ import TodayPage from "~/components/today/TodayPage";
 
 let dayListResult: any[] | null = [];
 let dayListShouldFail = false;
+let setCrossedShouldFail = false;
 let rhythmStatusResult: any = {
   state: "first",
   switchDateKey: "2026-11-18",
@@ -23,6 +24,10 @@ const mockCall = vi.fn(async (opts?: any) => {
   if (q.includes("GetDayList")) {
     if (dayListShouldFail) return null;
     return { dayList: dayListResult };
+  }
+  if (q.includes("SetCrossed")) {
+    if (setCrossedShouldFail) return null;
+    return { setCrossed: { action: { id: opts.variables.id, crossedPending: opts.variables.crossed }, moved: false } };
   }
   if (q.includes("GetRhythmStatus")) return { rhythmStatus: rhythmStatusResult };
   if (q.includes("RunActionGathering")) return { runActionGathering: { dateKeysProcessed: [], actionsCreated: 0 } };
@@ -75,6 +80,7 @@ beforeEach(() => {
   mockCall.mockClear();
   dayListResult = [];
   dayListShouldFail = false;
+  setCrossedShouldFail = false;
   rhythmStatusResult = {
     state: "first",
     switchDateKey: "2026-11-18",
@@ -109,6 +115,19 @@ describe("Today — states", () => {
     expect(screen.queryByText("Call the plumber")).toBeNull();
     screen.getByText("rhythm.today.crossedOutFold").click();
     await waitFor(() => expect(screen.getByText("Call the plumber")).not.toBeNull());
+  });
+
+  // Re-review item 5: a failed save keeps the row as the person left it and
+  // shows "Not saved." where they can see it, not in the closed fold.
+  it("a failed cross stays crossed, with Not saved. on the open list (re-review item 5)", async () => {
+    dayListResult = [{ action: action("a1", "Read chapter 3"), crossed: false, overlaps: false }];
+    setCrossedShouldFail = true;
+    render(<TodayPage />);
+    await waitFor(() => expect(screen.getByText("Read chapter 3")).not.toBeNull());
+    fireEvent.click(screen.getByTestId("cross-out-control"));
+    await waitFor(() => expect(screen.getByText("rhythm.notSaved.message")).not.toBeNull());
+    expect(screen.getByTestId("cross-out-control").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("Read chapter 3")).not.toBeNull();
   });
 
   it('shows "Today didn\'t load." with Try again on a failed load, never the empty line (W28, D-6)', async () => {

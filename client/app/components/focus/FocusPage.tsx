@@ -8,6 +8,7 @@ import FocusCard from "./FocusCard";
 import FocusHeader from "./FocusHeader";
 import FocusLookback, { type LookbackAnswer } from "./FocusLookback";
 import FocusPeriodForm from "./FocusPeriodForm";
+import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import UndoToast from "./UndoToast";
 import { deriveState, toKey, type FocusAction, type FocusOverview } from "./focusLogic";
 
@@ -37,6 +38,7 @@ export default function FocusPage() {
   const [editing, setEditing] = useState(false);
   const [carry, setCarry] = useState<CarryOver | null>(null);
   const [toast, setToast] = useState<FocusAction | null>(null);
+  const [undoFailed, setUndoFailed] = useState<FocusAction | null>(null);
 
   const refetch = useCallback(async () => {
     const res = await call({ query: GET_FOCUS_OVERVIEW, variables: { dateKey: todayKey } });
@@ -56,11 +58,13 @@ export default function FocusPage() {
   // Undo is `setCrossed(..., crossed: false)` on the same id (D-12). It only
   // exists while the toast does: a second crossing replaces the toast and
   // finalises the first.
-  const undo = async () => {
-    if (!toast) return;
-    const id = toast.id;
+  const undo = async (target: FocusAction | null = toast) => {
+    if (!target) return;
     setToast(null);
-    await call({ query: SET_CROSSED, variables: { id, todayKey, crossed: false } });
+    const res = await call({ query: SET_CROSSED, variables: { id: target.id, todayKey, crossed: false } });
+    // A null result is a failed save (D-5), not a success: say so, and let
+    // Try again repeat the undo.
+    setUndoFailed(res ? null : target);
     refetch();
   };
 
@@ -168,7 +172,12 @@ export default function FocusPage() {
           ))}
         </div>
       )}
-      {toast && <UndoToast key={toast.id} title={toast.title} onUndo={undo} onExpire={() => setToast(null)} />}
+      {toast && <UndoToast key={toast.id} title={toast.title} onUndo={() => undo()} onExpire={() => setToast(null)} />}
+      {undoFailed && (
+        <div className="fixed inset-x-4 bottom-20 z-40 mx-auto max-w-sm rounded-md border bg-card px-4 py-3 shadow-lg md:bottom-6">
+          <NotSavedLine onRetry={() => undo(undoFailed)} />
+        </div>
+      )}
     </main>
   );
 }
