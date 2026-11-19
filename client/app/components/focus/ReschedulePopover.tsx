@@ -21,12 +21,10 @@ type Props = {
 /**
  * The reschedule popover (spec §4.4, AC-18; wireframes plate 2, frame 2).
  *
- * Opens directly under the row. `updateAction` only checks the estimate when
- * one is sent, so a day on an action with no estimate would *succeed* on the
- * server and leave a scheduled action with no minutes. The popover is where
- * AC-18 is enforced: no estimate on the action means Minutes is asked here,
- * Save stays off until it's valid, and `tbd` always travels with
- * `estimatedTimeMinutes`.
+ * Opens directly under the row. Session rhythm AC-26 lifted AC-18's rule that a
+ * day needs minutes: an action with no estimate still offers Minutes, but
+ * optionally. Left empty, only the day is sent; typed, it must be a whole
+ * number from 0 to 1440, and Save stays off until it is.
  */
 export default function ReschedulePopover({ action, todayKey, onSaved, onClose }: Props) {
   const { t } = useTranslation();
@@ -39,9 +37,10 @@ export default function ReschedulePopover({ action, todayKey, onSaved, onClose }
   const [error, setError] = useState<string | null>(null);
 
   const needsMinutes = action.estimatedTimeMinutes == null;
-  const minutes = needsMinutes ? parseMinutes(minutesText) : action.estimatedTimeMinutes ?? null;
+  const typed = needsMinutes ? minutesText.trim() : "";
+  const minutes = needsMinutes ? (typed === "" ? null : parseMinutes(typed)) : action.estimatedTimeMinutes ?? null;
   const changed = dayKey !== null && dayKey !== currentKey;
-  const canSave = changed && minutes !== null && !submitting;
+  const canSave = changed && (typed === "" || minutes !== null) && !submitting;
 
   const send = (variables: Record<string, unknown>) =>
     run(async () => {
@@ -57,7 +56,7 @@ export default function ReschedulePopover({ action, todayKey, onSaved, onClose }
 
   const save = () => {
     if (!canSave || dayKey === null) return;
-    return send({ tbd: dayKey, estimatedTimeMinutes: minutes });
+    return send(minutes !== null ? { tbd: dayKey, estimatedTimeMinutes: minutes } : { tbd: dayKey });
   };
 
   const clearDay = () => send({ tbd: null });
@@ -78,7 +77,7 @@ export default function ReschedulePopover({ action, todayKey, onSaved, onClose }
       {needsMinutes && dayKey && (
         <div className="space-y-1 px-1">
           <Label htmlFor={`focus-minutes-${action.id}`} className="text-xs text-muted-foreground">
-            {t("focus.minutesNeeded")}
+            {t("focus.minutesOptional")}
           </Label>
           <Input
             id={`focus-minutes-${action.id}`}

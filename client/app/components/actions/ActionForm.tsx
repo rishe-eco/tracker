@@ -18,6 +18,7 @@ import { useApi } from "~/api/useApi";
 import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
 import { useTranslation } from "react-i18next";
+import ReviewSettingField, { type ReviewSetting } from "~/components/rhythm/ReviewSettingField";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -78,6 +79,7 @@ export default function ActionForm() {
   const [tbd, setTbd] = useState<Date | undefined>(undefined);
   const [startTimeOfDay, setStartTimeOfDay] = useState("");
   const [estimatedTimeMinutes, setEstimatedTimeMinutes] = useState("");
+  const [reviewSetting, setReviewSetting] = useState<ReviewSetting>("ask");
   const [estimatedTimeError, setEstimatedTimeError] = useState<string | null>(null);
   const [timeOfDayError, setTimeOfDayError] = useState<string | null>(null);
   const [editingTbd, setEditingTbd] = useState(false);
@@ -101,7 +103,6 @@ export default function ActionForm() {
   })();
 
   const isEdit = Boolean(id);
-  const tbdIsToday = tbd != null && isToday(tbd);
 
   useEffect(() => {
     call({ query: GET_PROJECTS }).then((res) => {
@@ -137,6 +138,7 @@ export default function ActionForm() {
           action.estimatedTimeMinutes != null ? String(action.estimatedTimeMinutes) : ""
         );
         setStartTimeOfDay(action.startTimeOfDay ?? "");
+        setReviewSetting((action.reviewSetting as ReviewSetting) ?? "ask");
         setProjectId(action.project?.id ?? initialProjectId);
         setTagIds((action.tags ?? []).map((tg: any) => tg.id));
         setIsGathered(Boolean(action.isGathered));
@@ -209,32 +211,17 @@ export default function ActionForm() {
     setEstimatedTimeError(null);
     setTimeOfDayError(null);
 
-    const hasDueDate = Boolean(tbd);
+    // Session rhythm AC-26: no estimate and no start time is required, dated
+    // or not. What is typed still has to be in range, and a real time.
     const estStr = estimatedTimeMinutes.trim();
     const estNum = estStr === "" ? null : parseInt(estStr, 10);
-
-    if (hasDueDate) {
-      if (estStr === "" || !Number.isFinite(estNum)) {
-        setEstimatedTimeError(t("actions.errors.estimatedRequiredWithDueDate"));
-        return;
-      }
-      if (estNum! < 0 || estNum! > MAX_ESTIMATED_MINUTES) {
-        setEstimatedTimeError(t("actions.errors.estimatedRange"));
-        return;
-      }
-    } else if (estStr !== "" && (estNum === null || !Number.isFinite(estNum) || estNum < 0 || estNum > MAX_ESTIMATED_MINUTES)) {
+    if (estStr !== "" && (estNum === null || !Number.isFinite(estNum) || estNum < 0 || estNum > MAX_ESTIMATED_MINUTES)) {
       setEstimatedTimeError(t("actions.errors.estimatedRange"));
       return;
     }
 
-    // Time is optional in general, but mandatory once the action is due today.
     const timeStr = startTimeOfDay.trim();
-    if (tbdIsToday) {
-      if (!timeStr || !isValidTime(timeStr)) {
-        setTimeOfDayError(t("actions.errors.timeRequiredToday"));
-        return;
-      }
-    } else if (timeStr && !isValidTime(timeStr)) {
+    if (timeStr && !isValidTime(timeStr)) {
       setTimeOfDayError(t("actions.errors.timeInvalid"));
       return;
     }
@@ -251,12 +238,13 @@ export default function ActionForm() {
               id,
               title,
               tbd: tbdStr,
-              done: false,
+              // No `done` here (D-3): an edit must never write "happened" (AC-36).
               estimatedTimeMinutes: estNum ?? undefined,
               // null (not undefined) so clearing the field actually clears it —
               // the resolver skips undefined and writes null.
               startTimeOfDay: startTime ?? null,
               projectId: projectId || null,
+              reviewSetting,
             }
           : {
               title,
@@ -264,6 +252,7 @@ export default function ActionForm() {
               estimatedTimeMinutes: estNum ?? undefined,
               startTimeOfDay: startTime,
               projectId: projectId || undefined,
+              reviewSetting,
             };
 
         const res = await call({ query: mutation, variables });
@@ -406,11 +395,7 @@ export default function ActionForm() {
           <div className="space-y-2">
             <Label htmlFor="startTimeOfDay" className="flex items-center gap-2">
               {t("actions.timeToDo")}{" "}
-              {tbdIsToday ? (
-                <span className="text-destructive">*</span>
-              ) : (
-                `(${t("actions.optional")})`
-              )}
+              `(${t("actions.optional")})`
               <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
             </Label>
             <Input
@@ -433,7 +418,7 @@ export default function ActionForm() {
 
           <div className="space-y-2">
             <Label htmlFor="estimatedTimeMinutes" className="flex items-center gap-2">
-              {t("actions.estimatedTimeMinutes")} {tbd ? <span className="text-destructive">*</span> : `(${t("actions.optional")})`}
+              {t("actions.estimatedTimeMinutes")} `(${t("actions.optional")})`
               <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
             </Label>
             <Input
@@ -490,6 +475,8 @@ export default function ActionForm() {
               )}
             </div>
           )}
+
+          <ReviewSettingField value={reviewSetting} onChange={setReviewSetting} />
 
           <div className="flex gap-2 pt-2">
             <Button type="submit" loading={submitting}>{t("actions.update")}</Button>
@@ -554,11 +541,7 @@ export default function ActionForm() {
         <div className="space-y-2">
           <Label htmlFor="startTimeOfDay" className="flex items-center gap-2">
             {t("actions.timeToDo")}{" "}
-            {tbdIsToday ? (
-              <span className="text-destructive">*</span>
-            ) : (
-              `(${t("actions.optional")})`
-            )}
+            `(${t("actions.optional")})`
             <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
           </Label>
           <Input
@@ -581,7 +564,7 @@ export default function ActionForm() {
 
         <div className="space-y-2">
           <Label htmlFor="estimatedTimeMinutes" className="flex items-center gap-2">
-            {t("actions.estimatedTimeMinutes")} {tbd ? <span className="text-destructive">*</span> : `(${t("actions.optional")})`}
+            {t("actions.estimatedTimeMinutes")} `(${t("actions.optional")})`
             <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
           </Label>
           <Input
@@ -634,6 +617,8 @@ export default function ActionForm() {
             <Badge className={statusColor}>{status}</Badge>
           </div>
         </div>
+
+        <ReviewSettingField value={reviewSetting} onChange={setReviewSetting} />
 
         <div className="flex gap-2 pt-2">
           <Button type="submit" loading={submitting}>{t("actions.create")}</Button>

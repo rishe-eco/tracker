@@ -71,7 +71,7 @@ export default function AddActionWidget({
       </div>
       <div className="space-y-1">
         <Label htmlFor="add-action-est" className="text-xs text-muted-foreground flex items-center gap-2">
-          {t("today.addActionEst")} * <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
+          {t("today.addActionEst")} <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
         </Label>
         <Input
           id="add-action-est"
@@ -82,7 +82,6 @@ export default function AddActionWidget({
           value={estimatedMinutes}
           onChange={(e) => onEstimatedMinutesChange(e.target.value)}
           className="w-full max-w-xs"
-          aria-required
         />
       </div>
       <div className="space-y-1">

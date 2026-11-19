@@ -244,7 +244,9 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
         : null;
 
   const MAX_ESTIMATED_MIN = 24 * 60;
+  // Session rhythm AC-26: the estimate is optional; typed, it keeps its 0-1440 range.
   const isValidEstimated = (s: string) => {
+    if (s.trim() === "") return true;
     const n = parseInt(s.trim(), 10);
     return Number.isFinite(n) && n >= 0 && n <= MAX_ESTIMATED_MIN;
   };
@@ -255,7 +257,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
   const handleAddActionInAccordion = async () => {
     if (!newActionTitle.trim() || !isValidEstimated(newActionEstimatedMin)) return;
     await runAddAction(async () => {
-    const estNum = parseInt(newActionEstimatedMin.trim(), 10);
+    const estNum = newActionEstimatedMin.trim() === "" ? undefined : parseInt(newActionEstimatedMin.trim(), 10);
     const startTime =
       newActionDateIsToday && newActionStartTimeOfDay.trim()
         ? newActionStartTimeOfDay.trim().slice(0, 5)
@@ -355,7 +357,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
         {/* Simple confirm: no actions */}
         {confirmDeleteOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true"
             onClick={() => !deleting && setConfirmDeleteOpen(false)}
           >
             <div
@@ -391,7 +393,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
         {/* Choose what to do with actions */}
         {deleteWithActionsOpen && (
           <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true"
             onClick={() => !deleting && setDeleteWithActionsOpen(false)}
           >
             <div
@@ -717,7 +719,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
       {/* Same modals for detailed mode */}
       {confirmDeleteOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true"
           onClick={() => !deleting && setConfirmDeleteOpen(false)}
         >
           <div
@@ -741,7 +743,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
 
       {deleteWithActionsOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true"
           onClick={() => !deleting && setDeleteWithActionsOpen(false)}
         >
           <div

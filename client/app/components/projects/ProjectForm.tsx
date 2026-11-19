@@ -242,7 +242,9 @@ export default function ProjectForm() {
   };
 
   const MAX_ESTIMATED_MIN = 24 * 60;
+  // Session rhythm AC-26: the estimate is optional; typed, it keeps its 0-1440 range.
   const isValidEstimated = (s: string) => {
+    if (s.trim() === "") return true;
     const n = parseInt(s.trim(), 10);
     return Number.isFinite(n) && n >= 0 && n <= MAX_ESTIMATED_MIN;
   };
@@ -250,7 +252,7 @@ export default function ProjectForm() {
 
   const handleAddAction = () => {
     if (!newActionTitle.trim() || !isValidEstimated(newActionEstimatedMin)) return;
-    const estNum = parseInt(newActionEstimatedMin.trim(), 10);
+    const estNum = newActionEstimatedMin.trim() === "" ? undefined : parseInt(newActionEstimatedMin.trim(), 10);
     const newAction = {
       title: newActionTitle.trim(),
       tbd: newActionDate || undefined,

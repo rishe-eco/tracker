@@ -313,7 +313,8 @@ describe("Row actions (spec §4.4)", () => {
     await waitFor(() => expect(onExpire).toHaveBeenCalledTimes(1));
   });
 
-  it("asks for minutes when the action has no estimate, and never sends a day without them (AC-18)", async () => {
+  // Session rhythm AC-26 supersedes Focus Periods' AC-18: a day no longer needs minutes.
+  it("offers optional minutes when the action has no estimate: a day alone saves, typed minutes must be valid (AC-26)", async () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Draft invite")).not.toBeNull());
@@ -322,29 +323,34 @@ describe("Row actions (spec §4.4)", () => {
     const popover = within(screen.getByTestId("focus-reschedule-a2"));
     const save = () => popover.getByText("focus.save").closest("button")!;
     const minutesInput = () => screen.getByTestId("focus-reschedule-a2").querySelector("input");
-    expect(save().disabled).toBe(true);
+    expect(save().disabled).toBe(true); // nothing changed yet
     expect(minutesInput()).toBeNull(); // Minutes appears once a day is picked
 
     fireEvent.click(popover.getByTestId("pick-day"));
     expect(minutesInput()).not.toBeNull();
-    expect(save().disabled).toBe(true);
-    for (const bad of ["", "abc", "1.5", "-5", "1441"]) {
+    expect(save().disabled).toBe(false); // empty minutes are fine
+    for (const bad of ["1.5", "-5", "1441"]) {
       fireEvent.change(minutesInput()!, { target: { value: bad } });
       expect(save().disabled).toBe(true);
     }
-    fireEvent.click(save());
-    expect(callsTo("UpdateAction")).toHaveLength(0);
-
-    fireEvent.change(minutesInput()!, { target: { value: "30" } });
-    expect(save().disabled).toBe(false);
+    fireEvent.change(minutesInput()!, { target: { value: "" } });
     fireEvent.click(save());
     await waitFor(() => expect(callsTo("UpdateAction")).toHaveLength(1));
-    expect(callsTo("UpdateAction")[0][0].variables).toEqual({ id: "a2", tbd: day(3), estimatedTimeMinutes: 30 });
+    expect(callsTo("UpdateAction")[0][0].variables).toEqual({ id: "a2", tbd: day(3) });
     await waitFor(() => expect(callsTo("GetFocusOverview")).toHaveLength(2));
-    for (const c of callsTo("UpdateAction")) {
-      const v = c[0].variables;
-      if (v.tbd) expect(v.estimatedTimeMinutes).not.toBeUndefined();
-    }
+  });
+
+  it("sends typed minutes with the day", async () => {
+    activeWith([project("p1", "Beta launch", four())]);
+    render(<FocusPage />);
+    await waitFor(() => expect(screen.getByText("Draft invite")).not.toBeNull());
+    fireEvent.click(dayButtonOf("Draft invite"));
+    const popover = within(screen.getByTestId("focus-reschedule-a2"));
+    fireEvent.click(popover.getByTestId("pick-day"));
+    fireEvent.change(screen.getByTestId("focus-reschedule-a2").querySelector("input")!, { target: { value: "30" } });
+    fireEvent.click(popover.getByText("focus.save").closest("button")!);
+    await waitFor(() => expect(callsTo("UpdateAction")).toHaveLength(1));
+    expect(callsTo("UpdateAction")[0][0].variables).toEqual({ id: "a2", tbd: day(3), estimatedTimeMinutes: 30 });
   });
 
   it("sends the existing estimate with the day, and Clear day sends tbd null (AC-18)", async () => {
@@ -366,7 +372,7 @@ describe("Row actions (spec §4.4)", () => {
     expect(callsTo("UpdateAction")[1][0].variables).toEqual({ id: "a1", tbd: null });
   });
 
-  it("adds an action under the card's project, and a day needs minutes (AC-19)", async () => {
+  it("adds an action under the card's project; a day's minutes are optional but must be valid (AC-19, AC-26)", async () => {
     activeWith([project("p1", "Beta launch", four()), project("p2", "Training", [])]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Training")).not.toBeNull());
@@ -382,6 +388,8 @@ describe("Row actions (spec §4.4)", () => {
     fireEvent.change(document.getElementById("focus-add-day-p2")!, { target: { value: day(2) } });
     const minutes = document.getElementById("focus-add-minutes-p2") as HTMLInputElement;
     expect(minutes).not.toBeNull();
+    expect(add().disabled).toBe(false); // minutes are optional (AC-26)
+    fireEvent.change(minutes, { target: { value: "1441" } });
     expect(add().disabled).toBe(true);
     fireEvent.change(minutes, { target: { value: "45" } });
     fireEvent.click(add());

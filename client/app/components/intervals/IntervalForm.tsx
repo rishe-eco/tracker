@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import ReviewSettingField, { type ReviewSetting } from "~/components/rhythm/ReviewSettingField";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { format } from "date-fns";
 import {
@@ -192,6 +193,7 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
   const [milestoneId, setMilestoneId] = useState<string>("");
   const [projectId, setProjectId] = useState<string>("");
   const [estimatedTimeMinutes, setEstimatedTimeMinutes] = useState<string>("");
+  const [reviewSetting, setReviewSetting] = useState<ReviewSetting>("ask");
   const [scopeError, setScopeError] = useState<string | null>(null);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const { availableTags, createTag } = useTagVocabulary();
@@ -294,6 +296,7 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
         setMilestoneId(data.milestone?.id ?? "");
         setProjectId(data.project?.id ?? "");
         setEstimatedTimeMinutes(data.estimatedTimeMinutes != null ? String(data.estimatedTimeMinutes) : "");
+        setReviewSetting((data.reviewSetting as ReviewSetting) ?? "ask");
         setTagIds((data.tags ?? []).map((tg: any) => tg.id));
       });
     } else {
@@ -316,6 +319,7 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
           }))
         );
         setEstimatedTimeMinutes(data.estimatedTimeMinutes != null ? String(data.estimatedTimeMinutes) : "");
+        setReviewSetting((data.reviewSetting as ReviewSetting) ?? "ask");
         setTagIds((data.tags ?? []).map((tg: any) => tg.id));
       });
     }
@@ -452,6 +456,7 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
               endTime: endTime ? fromDateTimeLocal(endTime) : undefined,
               timeOfDayBlocks: blocks.length > 0 ? blocks : undefined,
               steps: stepsPayload,
+              reviewSetting,
             },
           });
           if (res?.updateRoutine) navigate("/activities/intervals");
@@ -465,6 +470,7 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
               endTime: endTime ? fromDateTimeLocal(endTime) : undefined,
               timeOfDayBlocks: blocks.length > 0 ? blocks : undefined,
               steps: stepsPayload,
+              reviewSetting,
             },
           });
           if (res?.addRoutine) {
@@ -493,6 +499,7 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
               goalId: scope.goalId || undefined,
               milestoneId: scope.milestoneId || undefined,
               projectId: scope.projectId || undefined,
+              reviewSetting,
             },
           });
           if (res?.updateInterval) navigate("/activities/intervals");
@@ -513,6 +520,7 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
               goalId: scope.goalId || undefined,
               milestoneId: scope.milestoneId || undefined,
               projectId: scope.projectId || undefined,
+              reviewSetting,
             },
           });
           if (res?.addInterval) {
@@ -708,6 +716,8 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
             </p>
           )}
         </div>
+
+        <ReviewSettingField value={reviewSetting} onChange={setReviewSetting} />
 
         {mode === "routine" && (
           <div className="space-y-2">

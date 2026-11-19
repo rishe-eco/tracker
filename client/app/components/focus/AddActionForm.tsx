@@ -20,9 +20,9 @@ type Props = {
 /**
  * The inline "+ Action" form inside a card (spec §4.4, AC-19; wireframes
  * plate 2, frame 3). No project field: the action goes to this card's
- * project. Minutes appears only once a day is picked (W5) — the server
- * refuses a scheduled action without an estimate, and this form enforces it
- * first.
+ * project. Minutes appears only once a day is picked (W5) and is optional
+ * (session rhythm AC-26): left empty, the action is saved with no estimate;
+ * typed, it must still be a whole number from 0 to 1440.
  */
 export default function AddActionForm({ projectId, todayKey, onAdded, onCancel }: Props) {
   const { t } = useTranslation();
@@ -35,8 +35,9 @@ export default function AddActionForm({ projectId, todayKey, onAdded, onCancel }
   const [error, setError] = useState<string | null>(null);
 
   const trimmed = title.trim();
-  const minutes = dayKey ? parseMinutes(minutesText) : null;
-  const canAdd = trimmed.length > 0 && (!dayKey || minutes !== null) && !submitting;
+  const typedMinutes = dayKey ? minutesText.trim() : "";
+  const minutes = typedMinutes === "" ? null : parseMinutes(typedMinutes);
+  const canAdd = trimmed.length > 0 && (typedMinutes === "" || minutes !== null) && !submitting;
 
   const add = () =>
     run(async () => {
@@ -45,7 +46,7 @@ export default function AddActionForm({ projectId, todayKey, onAdded, onCancel }
       const variables: Record<string, unknown> = { title: trimmed, projectId };
       if (dayKey) {
         variables.tbd = dayKey;
-        variables.estimatedTimeMinutes = minutes;
+        if (minutes !== null) variables.estimatedTimeMinutes = minutes;
       }
       const res = await call({ query: ADD_PROJECT_ACTION, variables });
       if (!res) {
@@ -86,7 +87,7 @@ export default function AddActionForm({ projectId, todayKey, onAdded, onCancel }
         {dayKey && (
           <div className="space-y-1">
             <Label htmlFor={`focus-add-minutes-${projectId}`} className="text-xs">
-              {t("focus.minutes")}
+              {t("focus.minutesOptional")}
             </Label>
             <Input
               id={`focus-add-minutes-${projectId}`}
