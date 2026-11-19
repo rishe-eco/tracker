@@ -119,6 +119,68 @@ export const typeDefs = gql`
     moved: Boolean!
   }
 
+  "Session rhythm (SR4): the session's current step, read from its stored times."
+  enum RhythmStep {
+    lookBack
+    lookAhead
+    finish
+  }
+
+  "Session rhythm (SR4): the look-back's four answers for one action on one day."
+  enum RhythmAnswer {
+    happened
+    partly
+    didntHappen
+    noLongerMatters
+  }
+
+  "Session rhythm (SR4): what a partly or didn't-happen answer turns into."
+  enum RhythmFollowUp {
+    moved
+    setAside
+    letGo
+  }
+
+  "Session rhythm (SR4): what the gap block becomes."
+  enum GapChoice {
+    notTracked
+    fillIn
+  }
+
+  "The gap block: two dates, and nothing else (AC-61)."
+  type RhythmGapBlock {
+    fromKey: String!
+    toKey: String!
+  }
+
+  "One look-back row. answer is the stored answer, or happened when prefilled (crossed out, not yet answered). No totals anywhere in the session views (§6.5)."
+  type RhythmSessionItem {
+    action: Action!
+    answer: RhythmAnswer
+    followUp: RhythmFollowUp
+    prefilled: Boolean!
+    crossed: Boolean!
+  }
+
+  type RhythmSessionDay {
+    dateKey: String!
+    items: [RhythmSessionItem!]!
+  }
+
+  "The open session as the look-back reads it: dates, step, gap block, and the days that have items."
+  type RhythmSession {
+    id: ID!
+    dateKey: String!
+    step: RhythmStep!
+    lookBackFromKey: String!
+    lookBackToKey: String!
+    gap: RhythmGapBlock
+    gapChoice: GapChoice
+    lookBackStartedAt: String
+    lookBackFinishedAt: String
+    days: [RhythmSessionDay!]!
+  }
+
   type Project {
     id: ID!
     title: String!
@@ -2428,6 +2490,8 @@ export const typeDefs = gql`
     dayList(dateKey: String!): [DayListItem!]!
     "Session rhythm: the session line's state and dates for todayKey."
     rhythmStatus(todayKey: String!): RhythmStatus!
+    "Session rhythm (SR4): the open session, or null. Never creates one."
+    rhythmSession(todayKey: String!): RhythmSession
 
     me: User
     notes(entityType: String!, entityId: ID!): [Note!]!
@@ -2693,6 +2757,18 @@ export const typeDefs = gql`
     setCrossed(id: ID!, todayKey: String!, crossed: Boolean!): CrossResult!
     "Session rhythm (SR3): quick capture. A standalone 'ask me' action, on dateKey (today when omitted) or on no day with noDate. todayKey is the client's day at save; a date before it is refused, and dateKey with noDate is refused."
     captureAction(title: String!, todayKey: String!, dateKey: String, noDate: Boolean, startTimeOfDay: String): Action!
+    "Session rhythm (SR4): starts the session, or continues the open one (AC-28, AC-29). todayKey is the client's day."
+    startSession(todayKey: String!): RhythmSession!
+    "Session rhythm (SR4): one answer with its follow-up (AC-33 to AC-36). moveToKey goes with followUp moved only, from todayKey to the day before the pre-filled next date (AC-65). Returns true."
+    answerItem(sessionId: ID!, actionId: ID!, dateKey: String!, answer: RhythmAnswer!, followUp: RhythmFollowUp, moveToKey: String, todayKey: String!): Boolean!
+    "Session rhythm (SR4): Confirm these (AC-32): every pre-filled item recorded happened."
+    confirmCrossed(sessionId: ID!): Boolean!
+    "Session rhythm (SR4): completes the look-back step (AC-38, AC-39); Skip the rest is the same call."
+    completeLookBack(sessionId: ID!): Boolean!
+    "Session rhythm (SR4): Don't ask about this (AC-37); on false is the undo."
+    setDontAsk(sessionId: ID!, actionId: ID!, on: Boolean!, todayKey: String!): Boolean!
+    "Session rhythm (SR4): the gap block's choice (AC-50); null clears it."
+    setGapChoice(sessionId: ID!, choice: GapChoice): Boolean!
 
     "Set action start time (Pre-day wizard)."
     setActionStartTime(id: ID!, startTimeOfDay: String!): Action!

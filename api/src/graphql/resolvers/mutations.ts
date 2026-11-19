@@ -94,6 +94,14 @@ import { orderDay as orderDayService } from "../../services/rhythm/dayList";
 import { ensureRhythm as ensureRhythmService } from "../../services/rhythm/rhythmState";
 import { setCrossed as setCrossedService } from "../../services/rhythm/crossing";
 import { captureAction as captureActionService } from "../../services/rhythm/capture";
+import {
+  answerItem as answerItemService,
+  completeLookBack as completeLookBackService,
+  confirmCrossed as confirmCrossedService,
+  setDontAsk as setDontAskService,
+  setGapChoice as setGapChoiceService,
+  startSession as startSessionService,
+} from "../../services/rhythm/session";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -952,6 +960,24 @@ mutations.setCrossed = requireAuth(
   async (_: any, { id, todayKey, crossed }: { id: string; todayKey: string; crossed: boolean }, ctx: any) => {
     return setCrossedService(ctx.prisma, ctx, id, todayKey, crossed);
   }
+);
+// The session (SR4): thin wrappers; the rules are in services/rhythm/session.ts.
+mutations.startSession = requireAuth(async (_: any, { todayKey }: { todayKey: string }, ctx: any) =>
+  startSessionService(ctx.prisma, ctx, todayKey)
+);
+mutations.answerItem = requireAuth(async (_: any, args: any, ctx: any) => answerItemService(ctx.prisma, ctx, args));
+mutations.confirmCrossed = requireAuth(async (_: any, { sessionId }: { sessionId: string }, ctx: any) =>
+  confirmCrossedService(ctx.prisma, ctx, sessionId)
+);
+mutations.completeLookBack = requireAuth(async (_: any, { sessionId }: { sessionId: string }, ctx: any) =>
+  completeLookBackService(ctx.prisma, ctx, sessionId)
+);
+mutations.setDontAsk = requireAuth(
+  async (_: any, { sessionId, actionId, on, todayKey }: any, ctx: any) =>
+    setDontAskService(ctx.prisma, ctx, sessionId, actionId, on, todayKey)
+);
+mutations.setGapChoice = requireAuth(async (_: any, { sessionId, choice }: any, ctx: any) =>
+  setGapChoiceService(ctx.prisma, ctx, sessionId, choice ?? null)
 );
 // Quick capture (SR3): a standalone "ask me" action from the top bar's Add
 // control. `todayKey` is the client's day at save, not at open.

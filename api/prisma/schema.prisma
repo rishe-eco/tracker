@@ -846,7 +846,7 @@ model RhythmSession {
   id                 String          @id @default(uuid())
   userId             String
   user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  /// The day the session was started, or last continued (§2.3 #20).
+  /// The day the session was started; a continue keeps it (AC-28, §2.3 #20).
   dateKey            String
   startedAt          DateTime        @default(now())
   /// The look-back's fixed range, set once at start/continue and never moved

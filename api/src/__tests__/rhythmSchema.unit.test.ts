@@ -147,3 +147,16 @@ describe("placement: before the Reflect/Noticing banners", () => {
     expect(gapAt).toBeLessThan(reflectBannerAt);
   });
 });
+
+describe("the session views carry no totals (§6.5, SR4 card decision 8)", () => {
+  // A view field holding a count is how a screen would come to show one. The
+  // look-back's types are read as text from the SDL; none may hold a number.
+  const sdl = readFileSync(resolve(__dirname, "../graphql/schema/typeDefs.ts"), "utf8");
+  const VIEW_TYPES = ["RhythmSession", "RhythmSessionDay", "RhythmSessionItem", "RhythmGapBlock"];
+
+  it.each(VIEW_TYPES)("type %s declares no Int or Float field", (name) => {
+    const match = sdl.match(new RegExp(`type ${name} \{([^}]*)\}`));
+    expect(match, `type ${name} not found in typeDefs.ts`).not.toBeNull();
+    expect(match![1]).not.toMatch(/:\s*\[?(Int|Float)\b/);
+  });
+});
