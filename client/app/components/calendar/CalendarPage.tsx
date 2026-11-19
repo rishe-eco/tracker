@@ -180,7 +180,7 @@ export default function CalendarPage() {
   return (
     <>
       <ModuleIntroOverlay moduleKey="calendar" steps={calendarSteps} />
-      <main className="flex flex-col h-full">
+      <main className="flex flex-col flex-1 min-h-0">
       <div className="flex items-center justify-between gap-3 px-4 py-2 shrink-0">
         <h1 className="text-2xl font-bold">{t("calendarPage.title")}</h1>
         <div className="inline-flex items-center rounded-md border border-border/60 p-1">
