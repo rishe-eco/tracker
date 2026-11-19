@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { AuthProvider } from "./components/auth/AuthContext";
 import { RouterProvider, createBrowserRouter } from "react-router";
 import { ProtectedAppLayout } from "./root";
+import StaleBuildNotice from "./components/rhythm/StaleBuildNotice";
 import LoginPage from "./components/auth/LoginPage";
 import RegisterPage from "./components/auth/RegisterPage";
 import protectedRoutes from "./protectedRoutes";
@@ -35,6 +36,8 @@ ReactDOM.createRoot(root).render(
   <React.StrictMode>
     <ApolloProvider client={client}>
       <AuthProvider>
+        {/* Mounted here, not in root.tsx's Layout: this entry never renders Layout, so the line (AC-72) was never drawn. */}
+        <StaleBuildNotice />
         <RouterProvider router={router} />
       </AuthProvider>
     </ApolloProvider>
