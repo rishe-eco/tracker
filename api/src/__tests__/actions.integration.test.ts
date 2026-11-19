@@ -214,3 +214,66 @@ describe("deleteAction", () => {
     expect(found).toBeNull();
   });
 });
+
+describe("reviewSetting on each form's mutation (session rhythm SR3)", () => {
+  it("addAction and updateAction save it; omitted keeps it", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const plain = await mutationResolvers.addAction(null, { title: "Plain" }, ctx);
+    expect(plain.reviewSetting).toBe("ask");
+    const known = await mutationResolvers.addAction(null, { title: "Known", reviewSetting: "justToKnow" }, ctx);
+    expect(known.reviewSetting).toBe("justToKnow");
+    const renamed = await mutationResolvers.updateAction(null, { id: known.id, title: "Renamed" }, ctx);
+    expect(renamed.reviewSetting).toBe("justToKnow");
+    const changed = await mutationResolvers.updateAction(null, { id: known.id, reviewSetting: "dontAsk" }, ctx);
+    expect(changed.reviewSetting).toBe("dontAsk");
+  });
+
+  it("an edit that sends done: false leaves done alone (AC-36, D-3)", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await prisma.action.create({ data: { title: "Happened", userId: user.id, done: true } });
+    const edited = await mutationResolvers.updateAction(null, { id: action.id, title: "Renamed", done: false }, ctx);
+    expect(edited.done).toBe(true);
+  });
+
+  it("addInterval and updateInterval save it", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const interval = await mutationResolvers.addInterval(
+      null,
+      { title: "Stretch", estimatedTimeMinutes: 10, reviewSetting: "dontAsk" },
+      ctx
+    );
+    expect(interval.reviewSetting).toBe("dontAsk");
+    const updated = await mutationResolvers.updateInterval(null, { id: interval.id, reviewSetting: "justToKnow" }, ctx);
+    expect(updated.reviewSetting).toBe("justToKnow");
+    const untouched = await mutationResolvers.updateInterval(null, { id: interval.id, title: "Stretch 2" }, ctx);
+    expect(untouched.reviewSetting).toBe("justToKnow");
+  });
+
+  it("addRoutine and updateRoutine save it, for the owner only", async () => {
+    const user = await createTestUser();
+    const stranger = await createTestUser({ email: "stranger2@example.com" });
+    const ctx = makeCtx(user);
+    const routine = await mutationResolvers.addRoutine(
+      null,
+      { title: "Evening", estimatedTimeMinutes: 20, reviewSetting: "justToKnow" },
+      ctx
+    );
+    expect(routine.reviewSetting).toBe("justToKnow");
+    const updated = await mutationResolvers.updateRoutine(null, { id: routine.id, reviewSetting: "ask" }, ctx);
+    expect(updated.reviewSetting).toBe("ask");
+    await expect(
+      mutationResolvers.updateRoutine(null, { id: routine.id, reviewSetting: "dontAsk" }, makeCtx(stranger))
+    ).rejects.toThrow("Not found");
+  });
+
+  it("the SDL exposes reviewSetting on Interval and Routine", async () => {
+    const { typeDefs } = await import("../graphql/schema/typeDefs");
+    const { print } = await import("graphql");
+    const text = print(typeDefs);
+    expect(text).toMatch(/type Interval \{[^}]*reviewSetting: ReviewSetting!/);
+    expect(text).toMatch(/type Routine \{[^}]*reviewSetting: ReviewSetting!/);
+  });
+});

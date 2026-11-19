@@ -93,6 +93,7 @@ import { freezeFirstDue, isValidDateKey, plannedDayData, plannedDayKey } from ".
 import { orderDay as orderDayService } from "../../services/rhythm/dayList";
 import { ensureRhythm as ensureRhythmService } from "../../services/rhythm/rhythmState";
 import { setCrossed as setCrossedService } from "../../services/rhythm/crossing";
+import { captureAction as captureActionService } from "../../services/rhythm/capture";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -117,7 +118,7 @@ function validateEstimatedMinutes(value: number | null | undefined, required: bo
 const mutations: Record<string, any> = {};
 
 // ---- Actions ----
-mutations.addAction = requireAuth(async (_, { title, tbd, projectId, priority, estimatedTimeMinutes, startTimeOfDay }: any, ctx) => {
+mutations.addAction = requireAuth(async (_, { title, tbd, projectId, priority, estimatedTimeMinutes, startTimeOfDay, reviewSetting }: any, ctx) => {
   // Time Themes: a project action's tags are *initialised* from the project's
   // tags at create — a copy, not a live link (time-themes.md §3.1). Because
   // this action is project-origin (sourceType stays null), setActionTags
@@ -143,6 +144,7 @@ mutations.addAction = requireAuth(async (_, { title, tbd, projectId, priority, e
       priority: priority ?? "P",
       estimatedTimeMinutes: est,
       startTimeOfDay: startTimeOfDay ?? undefined,
+      reviewSetting: reviewSetting ?? undefined,
       userId: ctx.user.id,
       // AC-54: the day it is FIRST due, set now because a brand-new action has
       // no earlier date to freeze (PD-7a).
@@ -152,7 +154,7 @@ mutations.addAction = requireAuth(async (_, { title, tbd, projectId, priority, e
     include: { tags: true },
   });
 });
-mutations.updateAction = requireAuth(async (_, { id, title, tbd, done: _done, priority, estimatedTimeMinutes, startTimeOfDay, actionFate, projectId }: any, ctx) => {
+mutations.updateAction = requireAuth(async (_, { id, title, tbd, done: _done, priority, estimatedTimeMinutes, startTimeOfDay, actionFate, projectId, reviewSetting }: any, ctx) => {
   const existing = await ctx.prisma.action.findUnique({ where: { id } });
   ensureOwned(existing, ctx);
   if (projectId != null) {
@@ -180,6 +182,7 @@ mutations.updateAction = requireAuth(async (_, { id, title, tbd, done: _done, pr
       ...(priority !== undefined && { priority }),
       ...(est !== undefined && { estimatedTimeMinutes: est }),
       ...(startTimeOfDay !== undefined && { startTimeOfDay: startTimeOfDay || null }),
+      ...(reviewSetting != null && { reviewSetting }),
       ...(actionFate !== undefined && { actionFate: actionFate ?? null }),
       ...(projectId !== undefined && { projectId: projectId ?? null }),
       ...(tbd !== undefined && {
@@ -484,6 +487,7 @@ mutations.addInterval = requireAuth(
       goalId,
       milestoneId,
       projectId,
+      reviewSetting,
     }: any,
     ctx
   ) => {
@@ -521,6 +525,7 @@ mutations.addInterval = requireAuth(
             ? JSON.stringify(customRepeatDates)
             : undefined,
         customRepeatRule: customRepeatRule ?? undefined,
+        reviewSetting: reviewSetting ?? undefined,
         predictedToDoTime: toDoTime && /^\d{2}:\d{2}$/.test(toDoTime) ? toDoTime : undefined,
         goalId: goalId ?? undefined,
         milestoneId: milestoneId ?? undefined,
@@ -557,6 +562,7 @@ mutations.updateInterval = requireAuth(
       goalId,
       milestoneId,
       projectId,
+      reviewSetting,
     }: any,
     ctx
   ) => {
@@ -620,6 +626,7 @@ mutations.updateInterval = requireAuth(
         }),
         ...(customRepeatRule !== undefined && { customRepeatRule: customRepeatRule ?? null }),
         ...(toDoTime !== undefined && { predictedToDoTime: toDoTime }),
+        ...(reviewSetting != null && { reviewSetting }),
         ...(stepsPayload && { steps: stepsPayload }),
         ...(goalId !== undefined && { goalId: goalId ?? null }),
         ...(milestoneId !== undefined && { milestoneId: milestoneId ?? null }),
@@ -641,7 +648,7 @@ mutations.deleteInterval = requireAuth(async (_, { id }: any, ctx) => {
 
 // ---- Routines (no link to goal/milestone/project) ----
 mutations.addRoutine = requireAuth(
-  async (_, { title, estimatedTimeMinutes, status, endTime, timeOfDayBlocks, timerDurationMinutes, steps }: any, ctx) => {
+  async (_, { title, estimatedTimeMinutes, status, endTime, timeOfDayBlocks, timerDurationMinutes, steps, reviewSetting }: any, ctx) => {
     const est = validateEstimatedMinutes(estimatedTimeMinutes, true, "Routine");
     const blocks = normalizeTimeOfDayBlocks(timeOfDayBlocks);
     return ctx.prisma.routine.create({
@@ -652,6 +659,7 @@ mutations.addRoutine = requireAuth(
         endTime: endTime ? new Date(endTime) : undefined,
         timeOfDayBlocks: blocks.length > 0 ? JSON.stringify(blocks) : undefined,
         timerDurationMinutes: timerDurationMinutes ?? undefined,
+        reviewSetting: reviewSetting ?? undefined,
         userId: ctx.user.id,
         steps: {
           create:
@@ -667,7 +675,7 @@ mutations.addRoutine = requireAuth(
 );
 
 mutations.updateRoutine = requireAuth(
-  async (_, { id, title, estimatedTimeMinutes, status, endTime, timeOfDayBlocks, timerDurationMinutes, steps }: any, ctx) => {
+  async (_, { id, title, estimatedTimeMinutes, status, endTime, timeOfDayBlocks, timerDurationMinutes, steps, reviewSetting }: any, ctx) => {
     const existing = await ctx.prisma.routine.findUnique({ where: { id } });
     ensureOwned(existing, ctx);
     const est =
@@ -694,6 +702,7 @@ mutations.updateRoutine = requireAuth(
         ...(endTime !== undefined && { endTime: endTime ? new Date(endTime) : null }),
         ...(blocks !== undefined && { timeOfDayBlocks: blocks.length > 0 ? JSON.stringify(blocks) : null }),
         ...(timerDurationMinutes !== undefined && { timerDurationMinutes }),
+        ...(reviewSetting != null && { reviewSetting }),
         ...(stepsPayload && { steps: stepsPayload }),
       },
       include: { steps: { orderBy: { order: "asc" } } },
@@ -942,6 +951,17 @@ mutations.ensureRhythm = requireAuth(async (_: any, { todayKey }: { todayKey: st
 mutations.setCrossed = requireAuth(
   async (_: any, { id, todayKey, crossed }: { id: string; todayKey: string; crossed: boolean }, ctx: any) => {
     return setCrossedService(ctx.prisma, ctx, id, todayKey, crossed);
+  }
+);
+// Quick capture (SR3): a standalone "ask me" action from the top bar's Add
+// control. `todayKey` is the client's day at save, not at open.
+mutations.captureAction = requireAuth(
+  async (
+    _: any,
+    args: { title: string; todayKey: string; dateKey?: string | null; noDate?: boolean | null; startTimeOfDay?: string | null },
+    ctx: any
+  ) => {
+    return captureActionService(ctx.prisma, ctx, args);
   }
 );
 

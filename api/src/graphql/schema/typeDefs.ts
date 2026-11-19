@@ -187,6 +187,8 @@ export const typeDefs = gql`
     customRepeatDates: [String!]!
     customRepeatRule: String
     predictedToDoTime: String
+    "Session rhythm: whether the look-back asks about the actions this interval gathers. Affects new gathers only."
+    reviewSetting: ReviewSetting!
     steps: [IntervalStep!]!
     goal: Goal
     milestone: Milestone
@@ -212,6 +214,8 @@ export const typeDefs = gql`
     endTime: String
     timeOfDayBlocks: [String!]!
     timerDurationMinutes: Int
+    "Session rhythm: whether the look-back asks about the actions this routine gathers. Affects new gathers only."
+    reviewSetting: ReviewSetting!
     steps: [RoutineStep!]!
     createdAt: String!
     updatedAt: String!
@@ -2586,8 +2590,8 @@ export const typeDefs = gql`
   }
 
   type Mutation {
-    addAction(title: String!, tbd: String, projectId: String, priority: Priority, estimatedTimeMinutes: Int, startTimeOfDay: String): Action!
-    updateAction(id: ID!, title: String, tbd: String, done: Boolean, priority: Priority, estimatedTimeMinutes: Int, startTimeOfDay: String, actionFate: ActionFate, projectId: ID): Action!
+    addAction(title: String!, tbd: String, projectId: String, priority: Priority, estimatedTimeMinutes: Int, startTimeOfDay: String, reviewSetting: ReviewSetting): Action!
+    updateAction(id: ID!, title: String, tbd: String, done: Boolean, priority: Priority, estimatedTimeMinutes: Int, startTimeOfDay: String, actionFate: ActionFate, projectId: ID, reviewSetting: ReviewSetting): Action!
     deleteAction(id: ID!): Action!
 
     addProject(
@@ -2634,6 +2638,7 @@ export const typeDefs = gql`
       goalId: ID
       milestoneId: ID
       projectId: ID
+      reviewSetting: ReviewSetting
     ): Interval!
     updateInterval(
       id: ID!
@@ -2650,6 +2655,7 @@ export const typeDefs = gql`
       goalId: ID
       milestoneId: ID
       projectId: ID
+      reviewSetting: ReviewSetting
     ): Interval!
     deleteInterval(id: ID!): Interval!
 
@@ -2661,6 +2667,7 @@ export const typeDefs = gql`
       timeOfDayBlocks: [String!]
       timerDurationMinutes: Int
       steps: [RoutineStepInput!]
+      reviewSetting: ReviewSetting
     ): Routine!
     updateRoutine(
       id: ID!
@@ -2671,6 +2678,7 @@ export const typeDefs = gql`
       timeOfDayBlocks: [String!]
       timerDurationMinutes: Int
       steps: [RoutineStepInput!]
+      reviewSetting: ReviewSetting
     ): Routine!
     deleteRoutine(id: ID!): Routine!
 
@@ -2683,6 +2691,8 @@ export const typeDefs = gql`
     ensureRhythm(todayKey: String!): RhythmStatus!
     "Session rhythm (SR1): crosses or uncrosses an action for todayKey — AC-17 to AC-22, AC-55. toggleAction is gone; nothing here ever touches done."
     setCrossed(id: ID!, todayKey: String!, crossed: Boolean!): CrossResult!
+    "Session rhythm (SR3): quick capture. A standalone 'ask me' action, on dateKey (today when omitted) or on no day with noDate. todayKey is the client's day at save; a date before it is refused, and dateKey with noDate is refused."
+    captureAction(title: String!, todayKey: String!, dateKey: String, noDate: Boolean, startTimeOfDay: String): Action!
 
     "Set action start time (Pre-day wizard)."
     setActionStartTime(id: ID!, startTimeOfDay: String!): Action!
