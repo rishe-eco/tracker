@@ -24,10 +24,24 @@
 | SR2 | Today, with the gate retired: the list on `dayList`, the session line, the fold, Move up/down and hold-to-drag, the empty and failed states; the wizards and pre/after-day API gone; `ensureRhythm` on first load | [SR2.md](SR2.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR3 | Quick capture and item settings: the top bar and its Add control, `N`, the capture sheet and `captureAction`; the review setting on the action, interval and routine forms; no estimate or start time required; and the nine re-review items from SR0/SR1 | [SR3.md](SR3.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR4 | Session API: shell, look-back, gap: `rhythmSession` and `startSession`, the look-back's fixed range and its items (PD-13), `answerItem` with follow-ups, Confirm these and Skip the rest, "Don't ask", the gap block and its choice; API only | [SR4.md](SR4.md) | verified 2026-11-19 (on local `main`, not pushed) |
-| SR5 | Session API: look-ahead, next session, Finish: `rhythmLookAhead` (the next date and its pre-fill, the days up to it, "No date yet", "From before", "From the gap"), `setNextDate` with gathering, `markShown`, `letAllGo`, `planItem`, `removeItem`, `completeLookAhead`, `setWhenWhere` and `finishSession`; API only | [SR5.md](SR5.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
+| SR5 | Session API: look-ahead, next session, Finish: `rhythmLookAhead` (the next date and its pre-fill, the days up to it, "No date yet", "From before", "From the gap"), `setNextDate` with gathering, `markShown`, `letAllGo`, `planItem`, `removeItem`, `completeLookAhead`, `setWhenWhere` and `finishSession`; API only | [SR5.md](SR5.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR6 | Session screens: shell and look-back | | |
 | SR7 | Session screens: look-ahead, when and where | | |
 | SR8 | The record query, `rhythmGate` | | |
+
+**MS1** (after SR5) · run 2026-11-19 on the Windows build machine, `main @ 2149e4b`, devices: none (an unattended run) · **suites: API and client green; e2e red on one app defect** · not closed.
+
+| Suite | Result |
+|---|---|
+| API (`npm test`) | 79 files, 1,436 tests passed (275 s) |
+| Client type check (`npx tsc --noEmit`) | clean |
+| Client (`npm test`) | 38 files, 404 tests passed |
+| e2e (`npm run test:e2e`, Edge) | 103 tests: 99 passed, 4 failed, no flakes (4.2 min) |
+
+- The four failures were "a full Today reflows" (180 and 360 px, `en` and `fa`): the reflow helper found no content column on Today once the e2e user had a journal. Test infrastructure, fixed on `main` in `317b504`. Rerun of `today.spec.ts` and `reflect.spec.ts` (the helper's users) at `317b504`: 38 tests, 36 passed, 2 failed. The two are a real defect the old check hid: at 180 px, in `en` and `fa`, Today's journal quick-add puts its add button outside the column (159–195 px against 24–156 in `en`). A layout change, owed to a lane.
+- `crossing.spec.ts`'s "uncrossing restores both", flaky before SR3, passed in the full run.
+- The first attempt failed every API integration file: the main checkout's generated Prisma client predated SR0. `npx prisma generate` in `api/`, then the script again.
+- Not closed: the by-hand items (Today, crossing and capture driven end to end on the founder's devices) and the open-work rows whose *needed by* names MS1.
 
 ## Fixes
 
