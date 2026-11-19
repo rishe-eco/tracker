@@ -134,11 +134,13 @@ describe("updateAction", () => {
     ).rejects.toThrow("Not found");
   });
 
-  it("ignores `done` (session rhythm PD-6, D-3): only toggleAction flips it", async () => {
+  it("ignores `done` (session rhythm PD-6, D-3): nothing but the look-back's answerItem flips it now", async () => {
     const user = await createTestUser();
     const ctx = makeCtx(user);
     const action = await mutationResolvers.addAction(null, { title: "Renamed on review day" }, ctx);
-    await mutationResolvers.toggleAction(null, { id: action.id }, ctx); // done: true
+    // toggleAction is gone (SR1); done moves only through SR4's answerItem, so
+    // the test sets it directly — the point here is updateAction's own refusal.
+    await prisma.action.update({ where: { id: action.id }, data: { done: true } });
     const updated = await mutationResolvers.updateAction(
       null,
       { id: action.id, title: "Renamed", done: false },
@@ -210,18 +212,5 @@ describe("deleteAction", () => {
     await mutationResolvers.deleteAction(null, { id: action.id }, ctx);
     const found = await prisma.action.findUnique({ where: { id: action.id } });
     expect(found).toBeNull();
-  });
-});
-
-describe("toggleAction", () => {
-  it("marks action done then undone", async () => {
-    const user = await createTestUser();
-    const ctx = makeCtx(user);
-    const action = await mutationResolvers.addAction(null, { title: "Toggle me" }, ctx);
-    expect(action.done).toBe(false);
-    const done = await mutationResolvers.toggleAction(null, { id: action.id }, ctx);
-    expect(done.done).toBe(true);
-    const undone = await mutationResolvers.toggleAction(null, { id: action.id }, ctx);
-    expect(undone.done).toBe(false);
   });
 });
