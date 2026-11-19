@@ -3,7 +3,6 @@ import { prisma, clearDb, createTestUser } from "../test/helpers";
 import {
   getTodayActions,
   getNotDoneActionsForDate,
-  getPreDayStatus,
 } from "../services/todayPreDayAfterDay";
 
 const DATE = "2025-06-10";
@@ -212,41 +211,5 @@ describe("getNotDoneActionsForDate grouping", () => {
 
     const result = await getNotDoneActionsForDate(prisma, user.id, DATE);
     expect(result.linkedManual).toHaveLength(0);
-  });
-});
-
-describe("getPreDayStatus", () => {
-  it("detects overlap between two timed actions", async () => {
-    const user = await createTestUser();
-    await prisma.action.createMany({
-      data: [
-        {
-          title: "A",
-          tbd: DATE_OBJ,
-          startTimeOfDay: "09:00",
-          estimatedTimeMinutes: 60,
-          userId: user.id,
-        },
-        {
-          title: "B",
-          tbd: DATE_OBJ,
-          startTimeOfDay: "09:30",
-          estimatedTimeMinutes: 60,
-          userId: user.id,
-        },
-      ],
-    });
-    const status = await getPreDayStatus(prisma, user.id, DATE);
-    const withOverlap = status.todayActionsWithOverlap.filter((x) => x.overlapIds.length > 0);
-    expect(withOverlap).toHaveLength(2);
-  });
-
-  it("actionsWithoutTime lists actions missing startTimeOfDay", async () => {
-    const user = await createTestUser();
-    await prisma.action.create({
-      data: { title: "No time", tbd: DATE_OBJ, estimatedTimeMinutes: 30, userId: user.id },
-    });
-    const status = await getPreDayStatus(prisma, user.id, DATE);
-    expect(status.actionsWithoutTime).toHaveLength(1);
   });
 });

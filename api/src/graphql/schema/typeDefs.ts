@@ -78,20 +78,6 @@ export const typeDefs = gql`
     preDayCompletedAt: String
   }
 
-  "Action with overlap info for Pre-day overview (overlapIds = other action ids that overlap in time)."
-  type ActionWithOverlap {
-    action: Action!
-    overlapIds: [ID!]!
-  }
-
-  "Pre-day status for a given date (today)."
-  type PreDayStatus {
-    afterDayRequired: Boolean!
-    canAccessToday: Boolean!
-    actionsWithoutTime: [Action!]!
-    todayActionsWithOverlap: [ActionWithOverlap!]!
-  }
-
   "Not-done actions for After-day wizard, grouped by how they are handled."
   type NotDoneActionsForDate {
     nonLinkedGathered: [Action!]!
@@ -2431,8 +2417,6 @@ export const typeDefs = gql`
     dayState(date: String!): DayState
     "All actions for a day (linked + standalone + gathered for that date). Gathered for future dates are hidden."
     todayActions(date: String!): [Action!]!
-    "Pre-day status: whether after-day is required for yesterday, and actions needing start time + overlap info."
-    preDayStatus(date: String!): PreDayStatus!
     "Not-done actions for date, grouped for After-day wizard (non-linked gathered, linked gathered, standalone)."
     notDoneActionsForDate(date: String!): NotDoneActionsForDate!
 
@@ -2712,10 +2696,6 @@ export const typeDefs = gql`
     setActionIgnore(id: ID!): Action!
     "Mark non-linked gathered action as passed/archived (After-day, auto or bulk)."
     setActionPassedArchived(id: ID!): Action!
-    "Mark after-day as completed for date (sets afterDayCompletedAt)."
-    completeAfterDay(date: String!): DayState!
-    "Mark pre-day as completed for date (sets preDayCompletedAt); Today becomes accessible."
-    completePreDay(date: String!): DayState!
 
     markSlideViewed(slideIndex: Int!): OnboardingProgress!
     markModuleIntroViewed(moduleKey: String!): Boolean!

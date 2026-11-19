@@ -20,11 +20,6 @@ export const typeResolvers = {
         : null,
   },
 
-  ActionWithOverlap: {
-    action: (parent: any) => parent.action,
-    overlapIds: (parent: any) => parent.overlapIds ?? [],
-  },
-
   Action: {
     tbd: (parent: any) =>
       parent.tbd != null ? new Date(parent.tbd).toISOString() : null,

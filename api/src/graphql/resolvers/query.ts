@@ -2,7 +2,7 @@ import { requireAuth, requireReflectSession } from "../auth";
 import { getContent as getReflectContent, getServedPack as getReflectServedPack } from "../../services/reflect/content";
 import { getHome as getReflectHome, getOpenEntry as getOpenReflectEntry, getPast as getPastReflectEntry, listPast as listPastReflectEntries } from "../../services/reflect/entry";
 
-import { getTodayActions, getPreDayStatus, getNotDoneActionsForDate } from "../../services/todayPreDayAfterDay";
+import { getTodayActions, getNotDoneActionsForDate } from "../../services/todayPreDayAfterDay";
 import { intervalOccursOnDate } from "../../services/actionGathering";
 import { dayList } from "../../services/rhythm/dayList";
 import { rhythmStatus } from "../../services/rhythm/rhythmState";
@@ -221,9 +221,6 @@ export const queryResolvers = {
   ),
   todayActions: requireAuth((_, { date }: any, ctx) =>
     getTodayActions(ctx.prisma, ctx.user.id, date)
-  ),
-  preDayStatus: requireAuth((_, { date }: any, ctx) =>
-    getPreDayStatus(ctx.prisma, ctx.user.id, date)
   ),
   notDoneActionsForDate: requireAuth((_, { date }: any, ctx) =>
     getNotDoneActionsForDate(ctx.prisma, ctx.user.id, date)

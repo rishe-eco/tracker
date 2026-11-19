@@ -42,6 +42,19 @@ describe("dayList", () => {
     expect(list.map((i) => i.action.title).sort()).toEqual(["Gathered", "Plain"]);
   });
 
+  // SR2: Action.project has no lazy-resolver fallback (unlike .tags and
+  // .crossedPending) — it reads straight off what Prisma included, so
+  // TodayRow's "project or source" slot needs it included here. Found at
+  // SR2's e2e verify: the project title was silently absent from every row.
+  it("includes each action's project, for the row's project-or-source slot", async () => {
+    const user = await createTestUser();
+    const project = await prisma.project.create({ data: { title: "Backend", userId: user.id } });
+    await makeAction(user.id, { title: "Fix the bug", projectId: project.id });
+
+    const list = await dayList(prisma, user.id, DAY);
+    expect(list[0].action.project?.title).toBe("Backend");
+  });
+
   it("another user's actions never appear", async () => {
     const user = await createTestUser();
     const other = await createTestUser({ email: "other@example.com" });

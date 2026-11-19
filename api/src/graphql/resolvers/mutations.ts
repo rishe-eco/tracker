@@ -1086,32 +1086,6 @@ mutations.setActionPassedArchived = requireAuth(async (_: any, { id }: any, ctx:
   });
 });
 
-mutations.completeAfterDay = requireAuth(async (_: any, { date }: any, ctx: any) => {
-  validateDateKey(date, "date");
-  return ctx.prisma.dayState.upsert({
-    where: { userId_dateKey: { userId: ctx.user.id, dateKey: date } },
-    create: {
-      userId: ctx.user.id,
-      dateKey: date,
-      afterDayCompletedAt: new Date(),
-    },
-    update: { afterDayCompletedAt: new Date() },
-  });
-});
-
-mutations.completePreDay = requireAuth(async (_: any, { date }: any, ctx: any) => {
-  validateDateKey(date, "date");
-  return ctx.prisma.dayState.upsert({
-    where: { userId_dateKey: { userId: ctx.user.id, dateKey: date } },
-    create: {
-      userId: ctx.user.id,
-      dateKey: date,
-      preDayCompletedAt: new Date(),
-    },
-    update: { preDayCompletedAt: new Date() },
-  });
-});
-
 // ---- Notes ----
 mutations.addNote = requireAuth(async (_, { entityType, entityId, body }: any, ctx) => {
   return ctx.prisma.note.create({
