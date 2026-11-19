@@ -30,6 +30,7 @@ import ModuleIntroOverlay from "~/components/onboarding/ModuleIntroOverlay";
 import JournalQuickAdd from "~/components/journals/JournalQuickAdd";
 import { CAPTURED_EVENT, type CapturedEventDetail } from "~/components/capture/events";
 import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
+import { useDndAccessibility } from "~/components/rhythm/useDndAccessibility";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import SessionLine, { type RhythmStatus } from "./SessionLine";
 import TodayRow, { type TodayRowItem } from "./TodayRow";
@@ -65,6 +66,8 @@ export default function TodayPage() {
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
   );
+  const titleOf = useCallback((id: string) => items?.find((i) => i.action.id === id)?.action.title ?? "", [items]);
+  const dndAccessibility = useDndAccessibility(titleOf);
 
   // The one load Today's screen depends on (W28: a failed load hides the
   // session line too, since it comes from the same round trip).
@@ -344,7 +347,7 @@ export default function TodayPage() {
               onRetry={() => applyOrder(orderFailed.groupKey, orderFailed.newOrderIds, orderFailed.oldOrderIds)}
             />
           )}
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={dndAccessibility}>
             <SortableContext
               items={visibleItems.map((i) => i.action.id)}
               strategy={verticalListSortingStrategy}

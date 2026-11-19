@@ -28,6 +28,7 @@ import {
 import CaptureSheet, { type CapturedInfo } from "~/components/capture/CaptureSheet";
 import { CAPTURED_EVENT, type CapturedEventDetail } from "~/components/capture/events";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
+import { useDndAccessibility } from "~/components/rhythm/useDndAccessibility";
 import { groupKeyOf, groupPositions, reorderGroup } from "~/components/today/dayOrder";
 import { addDaysToDateKey, parseDateOnly } from "~/utils/dateUtils";
 import { useAppDate } from "~/i18n/useAppDate";
@@ -103,6 +104,11 @@ export default function LookAheadStep({ sessionId, todayKey, onDone }: Props) {
   const toastId = useRef(0);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { delay: 150, tolerance: 5 } }));
+  const titleOf = useCallback(
+    (id: string) => view?.days.flatMap((d) => d.items).find((i) => i.action.id === id)?.action.title ?? "",
+    [view]
+  );
+  const dndAccessibility = useDndAccessibility(titleOf, "row");
 
   const readView = useCallback(async (): Promise<LookAheadView | null> => {
     const res = await call({ query: GET_RHYTHM_LOOK_AHEAD, variables: { sessionId, todayKey } });
@@ -556,7 +562,7 @@ export default function LookAheadStep({ sessionId, todayKey, onDone }: Props) {
       {gatherFailed ? (
         retryLine("look-ahead-days-error", t("rhythm.session.lookAheadStep.daysLoadError"), open)
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
+        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={dndAccessibility}>
           <div className="space-y-6">
             {view.days.map(renderDay)}
             {busy && <Skeleton className="h-12 w-full rounded-md" aria-hidden />}
