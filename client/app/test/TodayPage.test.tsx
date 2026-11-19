@@ -5,7 +5,7 @@
  * card rather than driven in a browser.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import TodayPage from "~/components/today/TodayPage";
 
 let dayListResult: any[] | null = [];
@@ -119,5 +119,43 @@ describe("Today — states", () => {
     expect(screen.queryByText("rhythm.today.empty")).toBeNull();
     // The session line comes from the same load, so it's absent too (W28).
     expect(screen.queryByTestId("session-line")).toBeNull();
+  });
+
+  // verify SR2: Try again re-ran only the load, so a first load that failed
+  // left gathering (W7) unrun until the next page load.
+  it("Try again after a failed load also runs gathering, as the first load does (W7)", async () => {
+    dayListShouldFail = true;
+    render(<TodayPage />);
+    await waitFor(() => expect(screen.getByText("rhythm.today.tryAgain")).not.toBeNull());
+    expect(mockCall.mock.calls.some(([o]: any) => String(o?.query).includes("RunActionGathering"))).toBe(false);
+    dayListShouldFail = false;
+    fireEvent.click(screen.getByText("rhythm.today.tryAgain"));
+    await waitFor(() =>
+      expect(mockCall.mock.calls.some(([o]: any) => String(o?.query).includes("RunActionGathering"))).toBe(true)
+    );
+  });
+});
+
+describe("Today — the handle (W27)", () => {
+  // verify SR2: a row alone in its group has neither Move up nor Move down, so
+  // its handle opens nothing; it mustn't announce a menu or report one open.
+  it("a row alone in its group: the handle announces no menu and a tap opens none", async () => {
+    dayListResult = [
+      { action: action("a1", "Gym", { startTimeOfDay: "09:00" }), crossed: false, overlaps: false },
+      { action: action("a2", "Stretch"), crossed: false, overlaps: false },
+      { action: action("a3", "Read"), crossed: false, overlaps: false },
+    ];
+    render(<TodayPage />);
+    await waitFor(() => expect(screen.getByText("Gym")).not.toBeNull());
+    const handles = screen.getAllByLabelText(/rhythm\.today\.orderHandle/);
+    const gym = handles[0];
+    expect(gym.getAttribute("aria-haspopup")).toBeNull();
+    fireEvent.click(gym);
+    expect(gym.getAttribute("aria-expanded")).not.toBe("true");
+    // A row with a neighbour still announces and opens its menu.
+    const stretch = handles[1];
+    expect(stretch.getAttribute("aria-haspopup")).toBe("menu");
+    fireEvent.click(stretch);
+    await waitFor(() => expect(stretch.getAttribute("aria-expanded")).toBe("true"));
   });
 });

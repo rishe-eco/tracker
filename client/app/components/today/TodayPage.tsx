@@ -119,25 +119,33 @@ export default function TodayPage() {
     return (statusRes.rhythmStatus as RhythmStatus) ?? null;
   }, [call, todayKey]);
 
-  // Initial load, then gathering in the background (W7): the list shows what
-  // it has at once, and gathered rows slot in without a message.
+  // Load, then gathering in the background (W7): the list shows what it has
+  // at once, and gathered rows slot in without a message. Try again runs the
+  // same path, so a first load that failed still gathers (verify SR2).
+  const loadAndGather = useCallback(
+    (isCancelled: () => boolean) => {
+      loadToday().then((rhythm) => {
+        if (isCancelled() || !rhythm) return;
+        // AC-48: today to the day before the next session, capped at today+7.
+        const endDate = rhythm.nextDueKey ? addDaysToDateKey(rhythm.nextDueKey, -1) : undefined;
+        setGatherRunning(true);
+        call({ query: RUN_ACTION_GATHERING, variables: { todayDate: todayKey, endDate } })
+          .then(() => call({ query: GET_DAY_LIST, variables: { dateKey: todayKey } }))
+          .then((res: any) => {
+            if (!isCancelled() && res) setItems(res.dayList ?? []);
+          })
+          .catch(() => {})
+          .finally(() => {
+            if (!isCancelled()) setGatherRunning(false);
+          });
+      });
+    },
+    [loadToday, call, todayKey]
+  );
+
   useEffect(() => {
     let cancelled = false;
-    loadToday().then((rhythm) => {
-      if (cancelled || !rhythm) return;
-      // AC-48: today to the day before the next session, capped at today+7.
-      const endDate = rhythm.nextDueKey ? addDaysToDateKey(rhythm.nextDueKey, -1) : undefined;
-      setGatherRunning(true);
-      call({ query: RUN_ACTION_GATHERING, variables: { todayDate: todayKey, endDate } })
-        .then(() => call({ query: GET_DAY_LIST, variables: { dateKey: todayKey } }))
-        .then((res: any) => {
-          if (!cancelled && res) setItems(res.dayList ?? []);
-        })
-        .catch(() => {})
-        .finally(() => {
-          if (!cancelled) setGatherRunning(false);
-        });
-    });
+    loadAndGather(() => cancelled);
     return () => {
       cancelled = true;
     };
@@ -280,7 +288,7 @@ export default function TodayPage() {
   }, [menuOpenId]);
 
   const retry = () => {
-    loadToday();
+    loadAndGather(() => false);
   };
 
   return (
