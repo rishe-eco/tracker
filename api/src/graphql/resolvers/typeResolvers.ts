@@ -1,4 +1,5 @@
 import { listSkillProbes, probeReadinessFor } from "../../services/skills/probes";
+import { attachCrossedPending } from "../../services/rhythm/crossing";
 
 export const typeResolvers = {
   Note: {
@@ -35,6 +36,17 @@ export const typeResolvers = {
       if (parent.tags != null) return parent.tags;
       const withTags = await ctx.prisma.action.findUnique({ where: { id: parent.id }, select: { tags: true } });
       return withTags?.tags ?? [];
+    },
+    // AC-75: set already when a query batches it (projects, Focus); falls
+    // back to one query per row for a caller that doesn't (e.g. `action(id)`).
+    crossedPending: async (parent: any, _: any, ctx: any) => {
+      if (parent.crossedPending != null) return parent.crossedPending;
+      const holder: { id: string; done: boolean; crossedPending?: boolean } = {
+        id: parent.id,
+        done: Boolean(parent.done),
+      };
+      await attachCrossedPending(ctx.prisma, [holder]);
+      return holder.crossedPending ?? false;
     },
   },
 
@@ -350,7 +362,11 @@ export const typeResolvers = {
           },
         },
       });
-      return links.map((l: any) => l.project);
+      const projects = links.map((l: any) => l.project);
+      // AC-75: one query for every project's actions in this period, not one
+      // per row — Focus's own line beside its progress.
+      await attachCrossedPending(ctx.prisma, projects.flatMap((p: any) => p.actions ?? []));
+      return projects;
     },
   },
 

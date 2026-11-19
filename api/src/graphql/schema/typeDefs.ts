@@ -40,6 +40,13 @@ export const typeDefs = gql`
     routine
   }
 
+  "Session rhythm (§6.3): whether the look-back asks about this action at all. ask is the default; dontAsk and justToKnow are set by the person. A justToKnow item can't be crossed out (AC-20)."
+  enum ReviewSetting {
+    ask
+    dontAsk
+    justToKnow
+  }
+
   type Action {
     id: ID!
     title: String!
@@ -57,6 +64,10 @@ export const typeDefs = gql`
     actionFate: ActionFate
     "Time Themes: locked (snapshot from the interval/routine) when sourceType != null; editable otherwise."
     tags: [Tag!]!
+    "Session rhythm (SR1, AC-75): crossed for today, with no look-back answer yet, and not done. Batched by the Focus and project queries."
+    crossedPending: Boolean!
+    "Session rhythm (SR1, AC-20): ask (default), dontAsk, or justToKnow — a justToKnow item's cross-out control is hidden client-side and refused server-side."
+    reviewSetting: ReviewSetting!
   }
 
   type DayState {
@@ -114,6 +125,12 @@ export const typeDefs = gql`
     spacingDays: Int!
     nextDueKey: String
     inProgressSessionId: ID
+  }
+
+  "setCrossed's answer (build plan §5 SR1): the action as it now stands, and whether the crossing moved its planned day (W14's toast)."
+  type CrossResult {
+    action: Action!
+    moved: Boolean!
   }
 
   type Project {
@@ -2673,8 +2690,6 @@ export const typeDefs = gql`
     ): Routine!
     deleteRoutine(id: ID!): Routine!
 
-    toggleAction(id: ID!): Action!
-
     "Run action gathering for today through the gathering horizon (skips dates already gathered). todayDate = local date YYYY-MM-DD; endDate (session rhythm, AC-48) widens the horizon to the day before the next session's due date."
     runActionGathering(todayDate: String!, endDate: String): RunActionGatheringResult!
 
@@ -2682,6 +2697,8 @@ export const typeDefs = gql`
     orderDay(dateKey: String!, actionIds: [ID!]!): Boolean!
     "Session rhythm: creates this user's rhythm state on first call, and is a no-op after (never moves the switch date). Returns the status either way."
     ensureRhythm(todayKey: String!): RhythmStatus!
+    "Session rhythm (SR1): crosses or uncrosses an action for todayKey — AC-17 to AC-22, AC-55. toggleAction is gone; nothing here ever touches done."
+    setCrossed(id: ID!, todayKey: String!, crossed: Boolean!): CrossResult!
 
     "Set action start time (Pre-day wizard)."
     setActionStartTime(id: ID!, startTimeOfDay: String!): Action!

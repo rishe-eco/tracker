@@ -92,6 +92,7 @@ import { completeNoticingFrame, updateFrameStep as updateNoticingFrame } from ".
 import { freezeFirstDue, plannedDayData, plannedDayKey } from "../../services/rhythm/days";
 import { orderDay as orderDayService } from "../../services/rhythm/dayList";
 import { ensureRhythm as ensureRhythmService } from "../../services/rhythm/rhythmState";
+import { setCrossed as setCrossedService } from "../../services/rhythm/crossing";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -166,8 +167,9 @@ mutations.updateAction = requireAuth(async (_, { id, title, tbd, done: _done, pr
   // PD-7a / AC-54: freeze BEFORE applying the new tbd — existing!.tbd is still
   // the pre-change value here. `done` (the 5th destructured arg, aliased and
   // unused below) is accepted and ignored — PD-6: removing the SDL argument
-  // would break every tab open across the deploy on its next edit; only
-  // `toggleAction` still flips `done` (D-3).
+  // would break every tab open across the deploy on its next edit. `toggleAction`
+  // is gone (SR1); nothing writes `done` until SR4's answerItem (§6 "The `done`
+  // invariant").
   const frozenFirstDueKey = freezeFirstDue(existing!);
   const effectiveTbd = tbd !== undefined ? (tbd ? new Date(tbd) : null) : existing!.tbd;
   return ctx.prisma.action.update({
@@ -926,16 +928,7 @@ mutations.recordFocusLookback = requireAuth(async (_, { id, answer, dateKey }: a
   return recordLookback(ctx.prisma, existing, answer, dateKey);
 });
 
-mutations.toggleAction = requireAuth(async (_, { id }: any, ctx) => {
-  const current = await ctx.prisma.action.findUnique({ where: { id } });
-  ensureOwned(current, ctx);
-  return ctx.prisma.action.update({
-    where: { id },
-    data: { done: !current!.done },
-  });
-});
-
-// ---- Session rhythm (build plan §5 SR0) ----
+// ---- Session rhythm (build plan §5 SR0, SR1) ----
 mutations.orderDay = requireAuth(async (_: any, { dateKey, actionIds }: { dateKey: string; actionIds: string[] }, ctx: any) => {
   await orderDayService(ctx.prisma, ctx, dateKey, actionIds);
   return true;
@@ -943,6 +936,14 @@ mutations.orderDay = requireAuth(async (_: any, { dateKey, actionIds }: { dateKe
 mutations.ensureRhythm = requireAuth(async (_: any, { todayKey }: { todayKey: string }, ctx: any) => {
   return ensureRhythmService(ctx.prisma, ctx.user.id, todayKey);
 });
+// `toggleAction` is gone (SR1, AC-17): this is the only way to cross an
+// action out, and the only writer of a day record's `crossedAt`. It never
+// touches `done` (§6 "The `done` invariant").
+mutations.setCrossed = requireAuth(
+  async (_: any, { id, todayKey, crossed }: { id: string; todayKey: string; crossed: boolean }, ctx: any) => {
+    return setCrossedService(ctx.prisma, ctx, id, todayKey, crossed);
+  }
+);
 
 // ---- Auth ----
 mutations.register = async (_: any, { email, password }: any, ctx: any) => {

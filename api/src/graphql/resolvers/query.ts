@@ -6,6 +6,7 @@ import { getTodayActions, getPreDayStatus, getNotDoneActionsForDate } from "../.
 import { intervalOccursOnDate } from "../../services/actionGathering";
 import { dayList } from "../../services/rhythm/dayList";
 import { rhythmStatus } from "../../services/rhythm/rhythmState";
+import { attachCrossedPending } from "../../services/rhythm/crossing";
 import { getModules, getProgress } from "../../services/skills/evidenceSession";
 import { getClarityModules, getClarityProgress } from "../../services/skills/clarity/claritySession";
 import { getDecompositionModules, getDecompositionProgress } from "../../services/skills/decomposition/decompositionSession";
@@ -69,19 +70,26 @@ export const queryResolvers = {
       where: { id, userId: ctx.user.id },
     })
   ),
-  projects: requireAuth((_, __, ctx) =>
-    ctx.prisma.project.findMany({
+  // crossedPending (AC-75) is batched here rather than per-action (one query
+  // for every project's actions, not one per row) — the project page's line
+  // beside its progress.
+  projects: requireAuth(async (_, __, ctx) => {
+    const projects = await ctx.prisma.project.findMany({
       where: { userId: ctx.user.id },
       include: { actions: true, goal: true, milestone: true, intervals: INTERVAL_DATES_SELECT },
       orderBy: { createdAt: "desc" },
-    })
-  ),
-  project: requireAuth((_, { id }: any, ctx) =>
-    ctx.prisma.project.findFirst({
+    });
+    await attachCrossedPending(ctx.prisma, projects.flatMap((p: any) => p.actions));
+    return projects;
+  }),
+  project: requireAuth(async (_, { id }: any, ctx) => {
+    const project = await ctx.prisma.project.findFirst({
       where: { id, userId: ctx.user.id },
       include: { actions: true, goal: true, milestone: true, intervals: INTERVAL_DATES_SELECT },
-    })
-  ),
+    });
+    if (project) await attachCrossedPending(ctx.prisma, project.actions);
+    return project;
+  }),
   goals: requireAuth((_, args: any, ctx) => {
     const where: any = { userId: ctx.user.id };
     if (args.includeAll === true) {
