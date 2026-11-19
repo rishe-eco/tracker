@@ -665,6 +665,8 @@ test("capture onto a day: '+ Add to <day>' fixes the day, N opens the usual shee
   await page.getByRole("dialog", { name: /New action/ }).getByLabel("Title").fill("Someday thing");
   await page.getByRole("dialog", { name: /New action/ }).getByRole("button", { name: "No date yet" }).click();
   await page.getByRole("dialog", { name: /New action/ }).getByRole("button", { name: "Add", exact: true }).click();
+  // Until the sheet closes, its own "No date yet" chip is the only button of that name (verify SR7).
+  await expect(page.getByRole("dialog", { name: /New action/ })).toHaveCount(0);
   await page.getByRole("button", { name: "No date yet", exact: true }).click();
   await expect(page.getByTestId("no-date-yet")).toContainText("Someday thing", { timeout: 10000 });
 });
