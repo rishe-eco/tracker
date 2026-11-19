@@ -89,7 +89,7 @@ import {
   updateEntry as updateNoticingEntry,
 } from "../../services/noticing/session";
 import { completeNoticingFrame, updateFrameStep as updateNoticingFrame } from "../../services/noticing/state";
-import { freezeFirstDue, plannedDayData, plannedDayKey } from "../../services/rhythm/days";
+import { freezeFirstDue, isValidDateKey, plannedDayData, plannedDayKey } from "../../services/rhythm/days";
 import { orderDay as orderDayService } from "../../services/rhythm/dayList";
 import { ensureRhythm as ensureRhythmService } from "../../services/rhythm/rhythmState";
 import { setCrossed as setCrossedService } from "../../services/rhythm/crossing";
@@ -967,10 +967,10 @@ mutations.login = async (_: any, { email, password }: any, ctx: any) => {
 
 mutations.runActionGathering = requireAuth(
   async (_: any, { todayDate, endDate }: { todayDate: string; endDate?: string | null }, ctx: any) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(todayDate)) {
+    if (!isValidDateKey(todayDate)) {
       throw new Error("todayDate must be YYYY-MM-DD");
     }
-    if (endDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+    if (endDate != null && !isValidDateKey(endDate)) {
       throw new Error("endDate must be YYYY-MM-DD");
     }
     return runActionGathering(ctx.prisma, ctx.user.id, {

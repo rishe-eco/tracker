@@ -195,6 +195,18 @@ describe("runActionGathering", () => {
     expect(result.actionsCreated).toBe(6);
   });
 
+  // Re-review item 9: endDate is a real calendar day, not just the right shape.
+  it("refuses an endDate that is not a real day (re-review item 9)", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    await expect(
+      mutationResolvers.runActionGathering(null, { todayDate: TODAY, endDate: "2025-02-30" }, ctx)
+    ).rejects.toThrow("endDate must be YYYY-MM-DD");
+    await expect(
+      mutationResolvers.runActionGathering(null, { todayDate: "2025-13-01" }, ctx)
+    ).rejects.toThrow("todayDate must be YYYY-MM-DD");
+  });
+
   // Session rhythm build plan §5 SR0 (PD-3, D-2): a gathered occurrence that
   // has been moved or retimed since it was created must not be recreated the
   // next time gathering runs for its original day — the bug D-2 names.
