@@ -159,7 +159,7 @@ export default function FocusPage() {
       {period.projects.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("focus.noProjectsInPeriod")}</p>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {period.projects.map((p) => (
             <FocusCard
               key={p.id}

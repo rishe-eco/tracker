@@ -73,7 +73,7 @@ export default function FocusProjectCard({
     ) : null);
 
   return (
-    <article className="rounded-md border p-4 shadow-sm space-y-2" data-testid={`focus-card-${project.id}`}>
+    <article className="rounded-md border p-3 min-[360px]:p-4 shadow-sm space-y-2" data-testid={`focus-card-${project.id}`}>
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <Link to={projectHref} className="font-semibold text-sm hover:underline line-clamp-1">
@@ -106,7 +106,7 @@ export default function FocusProjectCard({
         <ul className="divide-y divide-dashed">
           {shown.map((a) => (
             <li key={a.id}>
-              <div className="flex items-center gap-2 py-1.5 text-sm">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-sm">
                 {a.reviewSetting !== "justToKnow" && (
                   <CrossOutControl
                     crossed={Boolean(a.crossedPending)}
@@ -115,7 +115,7 @@ export default function FocusProjectCard({
                     title={a.title}
                   />
                 )}
-                <Link to={`/activities/action/${a.id}`} className="min-w-0 flex-1 truncate hover:underline">
+                <Link to={`/activities/action/${a.id}`} className="min-w-0 flex-1 basis-16 truncate hover:underline">
                   <CrossedTitle crossed={Boolean(a.crossedPending)}>{a.title}</CrossedTitle>
                 </Link>
                 {onDayClick ? (

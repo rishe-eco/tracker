@@ -13,6 +13,7 @@ import {
   GET_PROJECTS,
 } from "../app/api/queries";
 import { expectHitAreas } from "./helpers/hitArea";
+import { expectReflow } from "./helpers/reflow";
 
 function dateKey(offsetDays: number): string {
   const d = new Date();
@@ -168,3 +169,52 @@ test("fa: the cross-out control works and reads right to left", async ({ page, r
     })
     .toBe(TODAY);
 });
+
+// SR9 item 5 (SR1's row): the cross-out control and its row at 180 px, in en and
+// fa, on the actions list, Focus and the project page: no control outside the
+// column, no sideways scroll. Screenshots go to .tmp/ for the reviewer's look.
+for (const lang of ["en", "fa"] as const) {
+  const open = async (page: Parameters<typeof authenticate>[0], path: string) => {
+    await page.setViewportSize({ width: 180, height: 900 });
+    await authenticate(page);
+    if (lang === "fa") await page.addInitScript(() => window.localStorage.setItem("tracker.language", "fa"));
+    await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("dir", lang === "fa" ? "rtl" : "ltr");
+  };
+  const LONG = "Send the quarterly numbers to the whole team before Friday";
+
+  test(`the actions list reflows at 180 px in ${lang}: the cross-out control stays inside the column`, async ({ page, request }) => {
+    await gql(request, ADD_ACTION, { title: LONG, tbd: dateKey(5), priority: "P" });
+    await gql(request, ADD_ACTION, { title: "Short one", priority: "P" });
+    await open(page, "/activities/actions");
+    await expect(page.getByTestId("cross-out-control").first()).toBeVisible({ timeout: 15000 });
+    await expectReflow(page, "main");
+    await page.screenshot({ path: `.tmp/sr9-crossing-actions-${lang}-180.png`, fullPage: true });
+  });
+
+  test(`Focus reflows at 180 px in ${lang}: the cross-out control stays inside the column`, async ({ page, request }) => {
+    const future = dateKey(5);
+    const { addProject } = await gql(request, ADD_PROJECT, { title: "Beta launch", priority: "P" });
+    await gql(request, ADD_ACTION, { title: LONG, projectId: addProject.id, tbd: future, priority: "P" });
+    await gql(request, CREATE_FOCUS_PERIOD, {
+      input: { title: "Push", startDate: TODAY, endDate: future, projectIds: [addProject.id] },
+    });
+    await open(page, "/focus");
+    await expect(page.getByTestId("cross-out-control").first()).toBeVisible({ timeout: 15000 });
+    await page.getByTestId("cross-out-control").first().click();
+    await expect(page.getByTestId("cross-out-control").first()).toHaveAttribute("aria-pressed", "true");
+    await expectReflow(page, "main");
+    await page.screenshot({ path: `.tmp/sr9-crossing-focus-${lang}-180.png`, fullPage: true });
+  });
+
+  test(`the project page reflows at 180 px in ${lang}: the cross-out control stays inside the column`, async ({ page, request }) => {
+    const { addProject } = await gql(request, ADD_PROJECT, { title: "Beta launch", priority: "P" });
+    await gql(request, ADD_ACTION, { title: LONG, projectId: addProject.id, tbd: dateKey(5), priority: "P" });
+    await gql(request, ADD_ACTION, { title: "Short one", projectId: addProject.id, priority: "P" });
+    await open(page, "/activities/projects");
+    await page.getByText("Beta launch").first().click();
+    await expect(page.getByTestId("cross-out-control").first()).toBeVisible({ timeout: 15000 });
+    await expectReflow(page, "main");
+    await page.screenshot({ path: `.tmp/sr9-crossing-project-${lang}-180.png`, fullPage: true });
+  });
+}
