@@ -25,12 +25,17 @@ const DEFAULT_SPACING_DAYS = 3;
  */
 export async function ensureRhythm(prisma: PrismaClient, userId: string, todayKey: string): Promise<RhythmStatus> {
   assertDateKey(todayKey);
-  const existing = await prisma.rhythmState.findUnique({ where: { userId } });
-  if (!existing) {
-    await prisma.rhythmState.create({
-      data: { userId, switchDateKey: todayKey, spacingDays: DEFAULT_SPACING_DAYS },
-    });
-  }
+  // SR2 found this: a find-then-create isn't atomic, and StrictMode's double
+  // mount effect (the card's own trap) calls this twice at once from a page
+  // load — the second `create` then throws a unique-constraint error on
+  // `userId`, which this had no `catch` for. `upsert` with a no-op `update`
+  // is the database's own idempotency, never racing with itself; `update: {}`
+  // never moves the switch date, so the trap's rule still holds.
+  await prisma.rhythmState.upsert({
+    where: { userId },
+    create: { userId, switchDateKey: todayKey, spacingDays: DEFAULT_SPACING_DAYS },
+    update: {},
+  });
   return rhythmStatus(prisma, userId, todayKey);
 }
 

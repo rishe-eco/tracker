@@ -36,12 +36,19 @@ describe("ensureRhythm", () => {
     expect(rows).toHaveLength(1);
   });
 
-  it("two calls racing for the same user still leave exactly one row (unique userId)", async () => {
+  // SR2: a find-then-create wasn't atomic, so two calls racing (StrictMode's
+  // double mount effect, the card's own trap) could throw a unique-constraint
+  // error on the second `create` — reachable from a real page load once a
+  // client called this at all (SR2 is the first). `upsert` closes the race:
+  // neither call throws, and exactly one row exists either way.
+  it("two calls racing for the same user neither throws, and leave exactly one row (unique userId)", async () => {
     const user = await createTestUser();
-    await Promise.all([
-      ensureRhythm(prisma, user.id, SWITCH).catch(() => null),
-      ensureRhythm(prisma, user.id, SWITCH).catch(() => null),
+    const [a, b] = await Promise.all([
+      ensureRhythm(prisma, user.id, SWITCH),
+      ensureRhythm(prisma, user.id, SWITCH),
     ]);
+    expect(a.switchDateKey).toBe(SWITCH);
+    expect(b.switchDateKey).toBe(SWITCH);
     const rows = await prisma.rhythmState.findMany({ where: { userId: user.id } });
     expect(rows).toHaveLength(1);
   });
