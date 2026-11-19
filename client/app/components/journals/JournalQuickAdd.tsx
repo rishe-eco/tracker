@@ -59,7 +59,7 @@ export default function JournalQuickAdd() {
   return (
     <section className="space-y-2 border-t pt-6">
       <h2 className="text-lg font-semibold text-muted-foreground">{t("today.journalQuickAdd")}</h2>
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {/* Journal label + picker */}
         <div className="relative" ref={pickerRef}>
           <button
@@ -97,7 +97,7 @@ export default function JournalQuickAdd() {
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-          className="flex-1"
+          className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1"
         />
         <Button size="icon" onClick={handleSubmit} disabled={!input.trim()} loading={submitting} variant="outline">
           <Plus className="h-4 w-4" />

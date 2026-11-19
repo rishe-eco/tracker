@@ -142,7 +142,7 @@ export default function TodayRow({
         {menuOpen && hasMenu && (
           <div
             role="menu"
-            className="absolute end-0 top-full z-50 mt-1 min-w-[140px] rounded-md border bg-popover py-1 shadow-md"
+            className="absolute end-0 top-full z-50 mt-1 min-w-28 rounded-md border bg-popover py-1 shadow-md"
           >
             {canMoveUp && (
               <button
