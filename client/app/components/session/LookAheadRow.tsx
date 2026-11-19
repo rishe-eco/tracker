@@ -6,6 +6,7 @@ import { GripVertical, MoreHorizontal } from "lucide-react";
 import { DateField } from "~/components/ui/date-field";
 import { Input } from "~/components/ui/input";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
+import { useAppDate } from "~/i18n/useAppDate";
 import { cn } from "~/lib/utils";
 import type { LookAheadItem } from "./types";
 
@@ -65,6 +66,12 @@ export default function LookAheadRow({
   const { action, overlaps } = item;
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: action.id });
   const [laterOpen, setLaterOpen] = useState(false);
+  const { calendar } = useAppDate();
+  // "Later…" keeps a draft in Gregorian mode: the native date input fires a
+  // change on every ArrowUp or typed digit, and each would move the row. It
+  // commits on Enter or on leaving the field (SR9 item 9). The Jalali field
+  // changes once, on a click or a committed entry, so that commits at once.
+  const [laterDraft, setLaterDraft] = useState<string | null>(null);
   const [time, setTime] = useState(action.startTimeOfDay ?? "");
 
   const sourceLabel = action.project?.title
@@ -74,6 +81,12 @@ export default function LookAheadRow({
       : action.isGathered && action.sourceType === "interval"
         ? t("rhythm.today.sourceInterval")
         : null;
+
+  const commitLater = (key: string | null) => {
+    setLaterDraft(null);
+    // No day inside the shown ones, no half-typed day, nothing already saved: nothing is sent.
+    if (key && /^\d{4}-\d{2}-\d{2}$/.test(key) && key >= laterMinKey && key !== pending) onPlan(key);
+  };
 
   const commitTime = () => {
     if (time === (action.startTimeOfDay ?? "")) return;
@@ -154,11 +167,18 @@ export default function LookAheadRow({
               <DateField
                 aria-label={t("rhythm.session.lookAheadStep.laterLabel")}
                 min={laterMinKey}
-                value={pending && pending !== "none" && pending >= laterMinKey ? pending : laterMinKey}
-                // No day inside the shown ones: a typed earlier day is not sent.
-                onChange={(e) => {
-                  if (e.target.value && e.target.value >= laterMinKey) onPlan(e.target.value);
-                }}
+                value={laterDraft ?? (pending && pending !== "none" && pending >= laterMinKey ? pending : laterMinKey)}
+                onChange={(e) => (calendar === "jalali" ? commitLater(e.target.value) : setLaterDraft(e.target.value))}
+                {...(calendar === "jalali"
+                  ? {}
+                  : {
+                      onBlur: () => commitLater(laterDraft),
+                      onKeyDown: (e: { key: string; preventDefault: () => void }) => {
+                        if (e.key !== "Enter") return;
+                        e.preventDefault();
+                        commitLater(laterDraft);
+                      },
+                    })}
               />
             )}
           </div>

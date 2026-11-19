@@ -598,7 +598,15 @@ test("the days: bands, overlaps, order, move, time, remove with undo, No date ye
   // W24: "Later…" takes a date past the shown days; the row leaves them.
   await menuOf(page, "Read").click();
   await laRow(page, "Read").getByRole("button", { name: "Later…" }).click();
-  await laRow(page, "Read").getByLabel("Date").fill("2026-12-20");
+  const later = laRow(page, "Read").getByLabel("Date");
+  await later.fill("2026-12-20");
+  // SR9 item 9: the change alone sends nothing, and an ArrowUp (one more change) sends nothing; Enter does.
+  await later.press("ArrowUp");
+  await page.waitForTimeout(600);
+  await expect(laRow(page, "Read")).toBeVisible();
+  // (ArrowUp stepped a segment to some other day; a full later day typed again is what Enter sends.)
+  await later.fill("2026-12-20");
+  await later.press("Enter");
   await expect(laRow(page, "Read")).toHaveCount(0);
 
   // AC-44: "No date yet" is a closed fold with no count; "Place on…" puts one on a shown day.
