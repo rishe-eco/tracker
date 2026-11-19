@@ -12,7 +12,7 @@ const REACH = 21;
  * uses to decide what a tap hits.
  *
  * `selectors` names each control; a selector matching more than one element
- * (a list of rows, say) is checked once per match.
+ * (a list of rows, say) is checked once per match, each scrolled into view.
  */
 export async function expectHitAreas(page: Page, selectors: string[]) {
   for (const selector of selectors) {
@@ -20,8 +20,12 @@ export async function expectHitAreas(page: Page, selectors: string[]) {
     const count = await locator.count();
     for (let i = 0; i < count; i++) {
       const row = locator.nth(i);
+      if (!(await row.isVisible())) continue; // not shown at this layout — nothing to check here
+      // A control off screen can't be probed: elementFromPoint returns null
+      // outside the viewport. Bring each one into view first.
+      await row.scrollIntoViewIfNeeded();
       const box = await row.boundingBox();
-      if (!box) continue; // not visible at this layout — nothing to check here
+      if (!box) continue;
       const cx = box.x + box.width / 2;
       const cy = box.y + box.height / 2;
       const points: Array<[number, number]> = [
@@ -33,19 +37,24 @@ export async function expectHitAreas(page: Page, selectors: string[]) {
       ];
       const elementHandle = await row.elementHandle();
       for (const [x, y] of points) {
-        const hitsSelf = await page.evaluate(
+        const hitBy = await page.evaluate(
           ([el, px, py]) => {
             const hit = document.elementFromPoint(px as number, py as number);
-            if (!hit || !el) return false;
+            if (!hit || !el) return hit ? "" : "nothing (outside the viewport)";
             const target = el as Element;
-            return hit === target || target.contains(hit) || hit.contains(target);
+            // Strict: the hit must be the control or inside it. A hit on an
+            // ancestor (the row the control sits in) is a miss.
+            if (hit === target || target.contains(hit)) return null;
+            const id = hit.getAttribute("data-testid");
+            const label = hit.getAttribute("aria-label");
+            return `<${hit.tagName.toLowerCase()}${id ? ` data-testid="${id}"` : ""}${label ? ` aria-label="${label}"` : ""}>${hit.contains(target) ? " (an ancestor)" : ""}`;
           },
           [elementHandle, x, y] as const
         );
         expect(
-          hitsSelf,
-          `${selector} #${i}'s hit area is under 44×44 px (missed at ${Math.round(x - cx)},${Math.round(y - cy)} from its centre)`
-        ).toBe(true);
+          hitBy,
+          `${selector} #${i}'s hit area is under 44×44 px (missed at ${Math.round(x - cx)},${Math.round(y - cy)} from its centre, on ${hitBy})`
+        ).toBeNull();
       }
     }
   }
