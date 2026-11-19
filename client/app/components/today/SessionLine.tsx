@@ -15,8 +15,7 @@ export type RhythmStatus = {
  * The session line under Today's date (build plan §5 SR2, spec §4.1): one
  * quiet line, never a pop-up, never a number of days (AC-13). Its five forms
  * come straight from `rhythmStatus`'s `state`. The link sits at the line's
- * end (W2) and always points at `/session` (SR6 — the route doesn't exist
- * yet, so it may 404 until that stage lands).
+ * end (W2) and always points at `/session` (the session page, SR6).
  */
 export default function SessionLine({ status }: { status: RhythmStatus }) {
   const { t } = useTranslation();

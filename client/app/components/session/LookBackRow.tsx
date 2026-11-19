@@ -4,7 +4,7 @@ import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { ANSWER_ITEM, SET_DONT_ASK } from "~/api/queries";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import { useRetryableSave } from "~/utils/useRetryableSave";
-import { parseDateOnly } from "~/utils/dateUtils";
+import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { useAppDate } from "~/i18n/useAppDate";
 import { cn } from "~/lib/utils";
 import { isAnswered, type SessionAnswer, type SessionFollowUp, type SessionItem } from "./types";
@@ -71,7 +71,9 @@ export default function LookBackRow({
   const followUp: SessionFollowUp | null = local ? local.followUp : item.followUp;
   // The prefilled "happened" is shown, but is not a selection (W15).
   const selected = local ? local.answer : answered ? item.answer : null;
-  const movedTo = local?.moveToKey ?? (item.followUp === "moved" ? (item.action.tbd ?? item.action.forDate ?? "").slice(0, 10) : null);
+  // The moved day is the action's planned day (the view has no field for it); a wire date, read through dateUtils (convention 7e).
+  const plannedDay = item.action.tbd ?? item.action.forDate;
+  const movedTo = local?.moveToKey ?? (item.followUp === "moved" && plannedDay ? toLocalDateString(parseDateOnly(plannedDay)) : null);
   const title = item.action.title;
 
   const answerLabel = (a: SessionAnswer) => t(`rhythm.session.answer.${a}`);
