@@ -77,11 +77,13 @@ async function crossOut(prisma: PrismaClient, action: Action, todayKey: string):
       crossMoved: moved,
       movedFromKey: moved ? currentKey : null,
     },
-    update: {
-      crossedAt: new Date(),
-      crossMoved: moved,
-      movedFromKey: moved ? currentKey : null,
-    },
+    // A re-cross of an action already on today (moved=false — e.g. two rapid
+    // clicks sharing one stale `crossed` closure) must not erase the provenance
+    // an earlier move today recorded, or the matching uncross can't restore the
+    // original day (AC-18). Only a move writes crossMoved/movedFromKey.
+    update: moved
+      ? { crossedAt: new Date(), crossMoved: true, movedFromKey: currentKey }
+      : { crossedAt: new Date() },
   });
   return { action: updated, moved };
 }

@@ -91,6 +91,28 @@ describe("setCrossed — crossing", () => {
     expect(record.movedFromKey).toBeNull();
   });
 
+  it("a repeat cross of an already-moved action keeps its provenance, so uncross still restores (AC-18)", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await makeAction(user.id, { tbd: dateAt(FUTURE), firstDueKey: FUTURE });
+
+    // First cross moves FUTURE -> TODAY and records the move.
+    await setCrossed(prisma, ctx, action.id, TODAY, true);
+    // A second cross on the same day (now already on today, moved=false) must
+    // not wipe crossMoved/movedFromKey.
+    const { moved } = await setCrossed(prisma, ctx, action.id, TODAY, true);
+    expect(moved).toBe(false);
+    const record = await prisma.dayRecord.findUniqueOrThrow({
+      where: { actionId_dateKey: { actionId: action.id, dateKey: TODAY } },
+    });
+    expect(record.crossMoved).toBe(true);
+    expect(record.movedFromKey).toBe(FUTURE);
+
+    // Uncrossing now still restores the original future date.
+    const { action: restored } = await setCrossed(prisma, ctx, action.id, TODAY, false);
+    expect(restored.tbd).toEqual(dateAt(FUTURE));
+  });
+
   it("moves a gathered occurrence by forDate, never tbd", async () => {
     const user = await createTestUser();
     const ctx = makeCtx(user);
