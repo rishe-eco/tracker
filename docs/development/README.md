@@ -15,6 +15,20 @@
 | B6 | Past entries: the list and one entry read back, with delete; the list rule any written text, a past entry without step | [B6.md](B6.md) | verified 2026-10-23 |
 | B7 | Open the door | | |
 
+## Session rhythm (`tracker/modules/05-session-rhythm/` in root-sot)
+
+| Stage | What | Record | Status |
+|---|---|---|---|
+| SR0 | Schema and the shared day rules: four tables, the new action/interval/routine columns, the day-planning rules, the gathering horizon and `gatherKey` dedup, and the stale-build reload line | [SR0.md](SR0.md) | verified 2026-11-19 (on local `main`, not pushed) |
+| SR1 | Crossing out, everywhere | | |
+| SR2 | Today, with the gate retired | | |
+| SR3 | Quick capture and item settings | | |
+| SR4 | Session API: shell, look-back, gap | | |
+| SR5 | Session API: look-ahead, next session, Finish | | |
+| SR6 | Session screens: shell and look-back | | |
+| SR7 | Session screens: look-ahead, when and where | | |
+| SR8 | The record query, `rhythmGate` | | |
+
 ## Fixes
 
 | Fix | Record | Status |
