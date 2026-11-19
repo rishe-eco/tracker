@@ -134,6 +134,31 @@ describe("ActionPreview cross-out (SR1, toggleAction is gone)", () => {
     expect(mockCall.mock.calls[0][0].variables).not.toHaveProperty("done");
   });
 
+  // Re-review item 5: SR1 left a failed save on screen as the person left it,
+  // with "Not saved." under it, rather than putting the control back.
+  it("a failed save keeps the row crossed and shows Not saved. (re-review item 5)", async () => {
+    mockCall.mockImplementationOnce(async () => null);
+    renderAction({ action: makeAction({ crossedPending: false }) });
+    fireEvent.click(screen.getByRole("button", { pressed: false }));
+    await screen.findByText("rhythm.notSaved.message");
+    expect(screen.getByTestId("cross-out-control").getAttribute("aria-pressed")).toBe("true");
+  });
+
+  // Re-review item 4.
+  it("a second tap while the save is in flight sends nothing (re-review item 4)", async () => {
+    let release: (v: any) => void = () => {};
+    mockCall.mockImplementationOnce(
+      () => new Promise((resolve) => (release = resolve))
+    );
+    renderAction({ action: makeAction({ crossedPending: false }) });
+    const control = screen.getByTestId("cross-out-control");
+    fireEvent.click(control);
+    fireEvent.click(control);
+    expect(mockCall).toHaveBeenCalledTimes(1);
+    release({ setCrossed: { action: { id: "a1", crossedPending: true }, moved: false } });
+    await waitFor(() => expect(control.getAttribute("aria-pressed")).toBe("true"));
+  });
+
   it("activating the control inside a link row never navigates (AC-21)", () => {
     const rowClick = vi.fn();
     render(

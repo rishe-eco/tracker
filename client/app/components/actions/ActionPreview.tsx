@@ -73,6 +73,8 @@ export default function ActionPreview({
   // The crossed value a failed save was trying to reach, so Try again repeats
   // the same intent rather than whatever `crossed` reverted to on screen.
   const pendingCrossedRef = useRef<boolean | null>(null);
+  // A second tap while a save is in flight would send the opposite intent.
+  const crossInFlight = useRef(false);
   const {
     save: saveCross,
     retry: retryCross,
@@ -188,10 +190,10 @@ export default function ActionPreview({
     res: { setCrossed: { action: { crossedPending?: boolean | null }; moved: boolean } } | null,
     nextCrossed: boolean
   ) => {
-    if (!res?.setCrossed) {
-      setCrossed(!nextCrossed);
-      return;
-    }
+    // A failed save leaves the control as the person set it, with "Not saved."
+    // under it (SR1's trap) — never snaps it back, which would read as the
+    // tap not having registered.
+    if (!res?.setCrossed) return;
     clearCrossFailure();
     pendingCrossedRef.current = null;
     const nowPending = Boolean(res.setCrossed.action.crossedPending);
@@ -207,24 +209,35 @@ export default function ActionPreview({
 
   // toggleAction is gone (SR1): the square control crosses the action out for
   // today, never touching `done`. A null result (useApi's D-5) shows
-  // NotSavedLine and reverts the optimistic state rather than throwing.
+  // NotSavedLine and keeps the state the person chose rather than throwing.
   const handleToggle = async () => {
-    const nextCrossed = !crossed;
-    pendingCrossedRef.current = nextCrossed;
-    setCrossed(nextCrossed);
-    const todayKey = toLocalDateString(new Date());
-    const res = await saveCross(() =>
-      call({ query: SET_CROSSED, variables: { id: action.id, todayKey, crossed: nextCrossed } })
-    );
-    applyCrossResult(res, nextCrossed);
+    if (crossInFlight.current) return;
+    crossInFlight.current = true;
+    try {
+      const nextCrossed = !crossed;
+      pendingCrossedRef.current = nextCrossed;
+      setCrossed(nextCrossed);
+      const todayKey = toLocalDateString(new Date());
+      const res = await saveCross(() =>
+        call({ query: SET_CROSSED, variables: { id: action.id, todayKey, crossed: nextCrossed } })
+      );
+      applyCrossResult(res, nextCrossed);
+    } finally {
+      crossInFlight.current = false;
+    }
   };
 
   const handleCrossRetry = async () => {
     const nextCrossed = pendingCrossedRef.current;
-    if (nextCrossed == null) return;
-    setCrossed(nextCrossed);
-    const res = await retryCross();
-    applyCrossResult(res, nextCrossed);
+    if (nextCrossed == null || crossInFlight.current) return;
+    crossInFlight.current = true;
+    try {
+      setCrossed(nextCrossed);
+      const res = await retryCross();
+      applyCrossResult(res, nextCrossed);
+    } finally {
+      crossInFlight.current = false;
+    }
   };
 
   const handlePostpone = async () => {
