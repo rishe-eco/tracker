@@ -7,11 +7,16 @@ import type { Page } from "@playwright/test";
  * `document.fonts.ready`, because the page's text widths are those of the
  * loaded fonts, not the fallback's. The column is the layout's content box
  * (`main`'s scroll area, less its padding); the nav is outside it.
+ *
+ * `column` names that box. The default fits Reflect's pages, whose `main`
+ * ends in its scroll area; a page whose `main` is itself the padded column
+ * (Today, whose last child is a `<section>` once the person has a journal)
+ * passes `"main"` (verify --milestone MS1).
  */
-export async function expectReflow(page: Page) {
-  const result = await page.evaluate(async () => {
+export async function expectReflow(page: Page, column = "main > div:last-child") {
+  const result = await page.evaluate(async (selector) => {
     await document.fonts.ready;
-    const col = document.querySelector("main > div:last-child") as HTMLElement | null;
+    const col = document.querySelector(selector) as HTMLElement | null;
     if (!col) return { error: "no content column" };
     const cs = getComputedStyle(col);
     const box = col.getBoundingClientRect();
@@ -31,7 +36,7 @@ export async function expectReflow(page: Page) {
       columnScrolls: col.scrollWidth > col.clientWidth + 1,
       pageScrolls: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
     };
-  });
+  }, column);
   expect(result, "the reflow check found a content column").not.toHaveProperty("error");
   expect((result as any).outside, "controls outside the content column").toEqual([]);
   expect((result as any).columnScrolls, "the content column scrolls sideways").toBe(false);

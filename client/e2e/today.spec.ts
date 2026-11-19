@@ -1,7 +1,9 @@
 import { test, expect, type Page } from "@playwright/test";
 import { authenticate } from "./helpers/auth";
 import { gql } from "./helpers/api";
-import { ADD_ACTION, DELETE_ACTION, GET_ACTIONS, GET_PROJECTS, DELETE_PROJECT, ADD_PROJECT } from "../app/api/queries";
+import {
+  ADD_ACTION, DELETE_ACTION, GET_ACTIONS, GET_PROJECTS, DELETE_PROJECT, ADD_PROJECT, GET_JOURNALS, CREATE_JOURNAL,
+} from "../app/api/queries";
 import { expectHitAreas } from "./helpers/hitArea";
 import { expectReflow } from "./helpers/reflow";
 
@@ -233,6 +235,10 @@ for (const lang of ["en", "fa"] as const) {
       request,
     }) => {
       await page.setViewportSize({ width, height: 900 });
+      // verify --milestone MS1: a journal, so Today's journal quick-add renders
+      // as it does after journals.spec in a full run, whatever ran before.
+      const { journals } = await gql(request, GET_JOURNALS, { includeArchived: false });
+      if (journals.length === 0) await gql(request, CREATE_JOURNAL, { title: "Work Log" });
       const { addProject } = await gql(request, ADD_PROJECT, { title: "Backend", priority: "P" });
       await gql(request, ADD_ACTION, {
         title: "Review the quarterly draft with the whole team", tbd: TODAY, projectId: addProject.id,
@@ -251,7 +257,7 @@ for (const lang of ["en", "fa"] as const) {
       await expect(page.getByText("Call the plumber")).toBeVisible({ timeout: 8000 });
       await expect(page.locator("html")).toHaveAttribute("dir", lang === "fa" ? "rtl" : "ltr");
       await expect(page.getByTestId("session-line")).toBeVisible();
-      await expectReflow(page);
+      await expectReflow(page, "main");
       // verify SR2: a row's meta line (time, project or source) stays inside
       // its text column, never running under the handle at 180 px.
       const spill = await page.evaluate(() => {
@@ -275,7 +281,7 @@ for (const lang of ["en", "fa"] as const) {
       await expect(fold).toHaveAttribute("aria-expanded", "true");
       await page.getByTestId("today-row").filter({ hasText: "Stretch" }).locator("[data-today-menu-root] > button").click();
       await expect(page.getByRole("menuitem").first()).toBeVisible();
-      await expectReflow(page);
+      await expectReflow(page, "main");
       await page.screenshot({ path: `.tmp/sr2-verify-today-${lang}-${width}.png`, fullPage: true });
     });
   }
