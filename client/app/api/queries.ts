@@ -14,6 +14,9 @@ export const GET_PROJECTS = `
         done
         tbd
         priority
+        crossedPending
+        actionFate
+        reviewSetting
       }
       goal {
         id
@@ -44,6 +47,9 @@ export const GET_PROJECT = `
         done
         tbd
         priority
+        crossedPending
+        actionFate
+        reviewSetting
       }
       goal {
         id
@@ -129,11 +135,19 @@ export const ADD_ACTION = `
   }
 `;
 
-export const TOGGLE_ACTION = `
-mutation ToggleAction($id: ID!) {
-  toggleAction(id: $id) {
-    id
-    done
+// toggleAction is gone (session rhythm SR1, AC-17): setCrossed is the only
+// control left, and it never touches `done`.
+export const SET_CROSSED = `
+mutation SetCrossed($id: ID!, $todayKey: String!, $crossed: Boolean!) {
+  setCrossed(id: $id, todayKey: $todayKey, crossed: $crossed) {
+    action {
+      id
+      tbd
+      forDate
+      done
+      crossedPending
+    }
+    moved
   }
 }
 `
@@ -151,6 +165,9 @@ export const GET_ACTIONS = `
       createdAt
       isGathered
       sourceType
+      actionFate
+      crossedPending
+      reviewSetting
       project {
         id
         title
@@ -2997,7 +3014,7 @@ const FOCUS_PROJECT_FIELDS = `
   title
   startDate
   endDate
-  actions { id title done tbd createdAt actionFate estimatedTimeMinutes }
+  actions { id title done tbd createdAt actionFate estimatedTimeMinutes crossedPending reviewSetting }
   goal { id title }
   milestone { id title goal { id title } }
 `;

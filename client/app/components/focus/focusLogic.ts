@@ -21,6 +21,10 @@ export type FocusAction = {
   createdAt?: string | null;
   actionFate?: string | null;
   estimatedTimeMinutes?: number | null;
+  /** Session rhythm (SR1, AC-75): crossed for today, unanswered, not done. */
+  crossedPending?: boolean | null;
+  /** Session rhythm (SR1, AC-20): a "justToKnow" item's control is hidden. */
+  reviewSetting?: string | null;
 };
 
 export type FocusProject = {
@@ -118,6 +122,11 @@ export function projectProgress(project: FocusProject): ProjectProgress {
   const total = project.actions.length;
   const done = project.actions.filter((a) => a.done).length;
   return { done, total, isDone: isProjectDone(project) };
+}
+
+/** AC-75: true while any of the project's actions is crossed and not done — drives the quiet line beside its progress. */
+export function hasCrossedPending(project: Pick<FocusProject, "actions">): boolean {
+  return project.actions.some((a) => Boolean(a.crossedPending));
 }
 
 /**

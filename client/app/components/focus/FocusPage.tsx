@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "~/api/useApi";
-import { GET_FOCUS_OVERVIEW, RECORD_FOCUS_LOOKBACK, TOGGLE_ACTION } from "~/api/queries";
+import { GET_FOCUS_OVERVIEW, RECORD_FOCUS_LOOKBACK, SET_CROSSED } from "~/api/queries";
 import { LoadingBlock } from "~/components/ui/spinner";
 import { addDaysToDateKey, toLocalDateString } from "~/utils/dateUtils";
 import FocusCard from "./FocusCard";
@@ -53,13 +53,14 @@ export default function FocusPage() {
     refetch();
   }, [refetch]);
 
-  // Undo is `toggleAction` on the same id. It only exists while the toast
-  // does: a second completion replaces the toast and finalises the first.
+  // Undo is `setCrossed(..., crossed: false)` on the same id (D-12). It only
+  // exists while the toast does: a second crossing replaces the toast and
+  // finalises the first.
   const undo = async () => {
     if (!toast) return;
     const id = toast.id;
     setToast(null);
-    await call({ query: TOGGLE_ACTION, variables: { id } });
+    await call({ query: SET_CROSSED, variables: { id, todayKey, crossed: false } });
     refetch();
   };
 

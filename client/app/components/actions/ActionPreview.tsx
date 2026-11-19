@@ -1,4 +1,3 @@
-import { Checkbox } from "~/components/ui/checkbox";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { DateField } from "~/components/ui/date-field";
@@ -9,7 +8,7 @@ import type { Action } from "./ActionsListPage";
 // `format` here only ever builds the Gregorian `min` attribute for a date
 // input; everything a person reads goes through `fmt` from `useAppDate`.
 import { isToday, isBefore, isAfter, format, isValid } from "date-fns";
-import { parseDateOnly } from "~/utils/dateUtils";
+import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { useAppDate } from "~/i18n/useAppDate";
 import { Badge } from "../ui/badge";
 import { useTranslation } from "react-i18next";
@@ -17,15 +16,18 @@ import { useNavigate } from "react-router";
 import { useEffect, useState, useRef } from "react";
 import { useApi } from "~/api/useApi";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { useRetryableSave } from "~/utils/useRetryableSave";
 import {
   DELETE_ACTION,
-  TOGGLE_ACTION,
+  SET_CROSSED,
   POSTPONE_ACTION,
   OUTSOURCE_ACTION,
   SET_ACTION_IGNORE,
   SET_ACTION_PASSED_ARCHIVED,
 } from "~/api/queries";
 import NotesModal from "~/components/notes/NotesModal";
+import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
+import NotSavedLine from "~/components/rhythm/NotSavedLine";
 
 /** Action with optional today-module fields (project, goal, milestone, estimatedTimeMinutes, startTimeOfDay). */
 export type ActionWithTodayFields = Action & {
@@ -45,6 +47,8 @@ export type ActionPreviewReturnState =
 interface ActionPreviewProps {
   action: Action | ActionWithTodayFields;
   onToggle?: (id: string, done: boolean) => void;
+  /** SR1: a cross or uncross that saved — a parent keeping its own copy of the action (ProjectPreview) uses this to update it, since onRefetch doesn't re-read the server here. */
+  onCrossedChange?: (id: string, crossedPending: boolean) => void;
   onReschedule?: () => void;
   onDelete?: (id: string) => void;
   /** When true, show postpone/outsource/ignore/pass options and hide Settings/Delete. */
@@ -67,6 +71,7 @@ function canPass(action: ActionWithTodayFields): boolean {
 
 export default function ActionPreview({
   onToggle,
+  onCrossedChange,
   onReschedule,
   onDelete,
   action,
@@ -77,7 +82,22 @@ export default function ActionPreview({
   const { t } = useTranslation();
   const { fmt } = useAppDate();
   const navigate = useNavigate();
-  const [checked, setChecked] = useState(action.done ?? false);
+  // The square control's own state (SR1): crossed for today, not `done` —
+  // `done` moves only through the look-back (§6 "The `done` invariant").
+  const [crossed, setCrossed] = useState(Boolean((action as any).crossedPending));
+  const [movedToast, setMovedToast] = useState(false);
+  const movedToastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The crossed value a failed save was trying to reach, so Try again repeats
+  // the same intent rather than whatever `crossed` reverted to on screen.
+  const pendingCrossedRef = useRef<boolean | null>(null);
+  const {
+    save: saveCross,
+    retry: retryCross,
+    failed: crossSaveFailed,
+    clear: clearCrossFailure,
+  } = useRetryableSave<{
+    setCrossed: { action: { crossedPending?: boolean | null }; moved: boolean };
+  }>();
   const [notesOpen, setNotesOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -130,8 +150,15 @@ export default function ActionPreview({
   }
 
   useEffect(() => {
-    setChecked(action.done ?? false);
-  }, [action.id, action.done]);
+    setCrossed(Boolean((action as any).crossedPending));
+  }, [action.id, (action as any).crossedPending]);
+
+  // The timer belongs to this toast's own mount; a new one restarts it.
+  useEffect(() => {
+    return () => {
+      if (movedToastTimer.current) clearTimeout(movedToastTimer.current);
+    };
+  }, []);
 
   // Drop the local date once the row is replaced or the parent refetches.
   useEffect(() => {
@@ -197,18 +224,47 @@ export default function ActionPreview({
     navigate(`/activities/action/${action.id}`, { state: returnTo ?? undefined });
   };
 
-  const handleToggle = async () => {
-    const nextDone = !checked;
-    setChecked(nextDone);
-    onToggle?.(action.id ?? "", nextDone);
-    try {
-      await call({ query: TOGGLE_ACTION, variables: { id: action.id } });
-      onRefetch?.();
-    } catch (err) {
-      setChecked(!nextDone);
-      onToggle?.(action.id ?? "", !nextDone);
-      console.error("Toggle failed", err);
+  const applyCrossResult = (
+    res: { setCrossed: { action: { crossedPending?: boolean | null }; moved: boolean } } | null,
+    nextCrossed: boolean
+  ) => {
+    if (!res?.setCrossed) {
+      setCrossed(!nextCrossed);
+      return;
     }
+    clearCrossFailure();
+    pendingCrossedRef.current = null;
+    const nowPending = Boolean(res.setCrossed.action.crossedPending);
+    setCrossed(nowPending);
+    onCrossedChange?.(action.id ?? "", nowPending);
+    if (nextCrossed && res.setCrossed.moved) {
+      if (movedToastTimer.current) clearTimeout(movedToastTimer.current);
+      setMovedToast(true);
+      movedToastTimer.current = setTimeout(() => setMovedToast(false), 4000);
+    }
+    onRefetch?.();
+  };
+
+  // toggleAction is gone (SR1): the square control crosses the action out for
+  // today, never touching `done`. A null result (useApi's D-5) shows
+  // NotSavedLine and reverts the optimistic state rather than throwing.
+  const handleToggle = async () => {
+    const nextCrossed = !crossed;
+    pendingCrossedRef.current = nextCrossed;
+    setCrossed(nextCrossed);
+    const todayKey = toLocalDateString(new Date());
+    const res = await saveCross(() =>
+      call({ query: SET_CROSSED, variables: { id: action.id, todayKey, crossed: nextCrossed } })
+    );
+    applyCrossResult(res, nextCrossed);
+  };
+
+  const handleCrossRetry = async () => {
+    const nextCrossed = pendingCrossedRef.current;
+    if (nextCrossed == null) return;
+    setCrossed(nextCrossed);
+    const res = await retryCross();
+    applyCrossResult(res, nextCrossed);
   };
 
   const handlePostpone = async () => {
@@ -342,6 +398,10 @@ export default function ActionPreview({
     </div>
   );
 
+  // PD-19: the control is never shown on a fated or "just to know" row — the
+  // server refuses both anyway, but the row shouldn't offer what it refuses.
+  const canCross = action.actionFate == null && (action as any).reviewSetting !== "justToKnow";
+
   if (showTodayOptions) {
     const parentLabel =
       todayAction.milestone?.title
@@ -355,7 +415,7 @@ export default function ActionPreview({
     return (
       <li className="rounded-lg border bg-card relative">
         <div className="flex items-center gap-3 px-3 py-2">
-          <Checkbox checked={checked} onCheckedChange={handleToggle} />
+          {canCross && <CrossOutControl crossed={crossed} onToggle={handleToggle} title={action.title} />}
           <div ref={infoRef} className="min-w-0 flex-1 flex items-center gap-1.5">
             <button
               type="button"
@@ -385,7 +445,9 @@ export default function ActionPreview({
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="font-medium text-sm truncate">{action.title}</div>
+              <div className="font-medium text-sm truncate">
+                <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
+              </div>
               <div className="text-xs text-muted-foreground">
                 {todayAction.project?.title && (
                   <span>{t("today.fromProject", { title: todayAction.project.title })}</span>
@@ -461,6 +523,16 @@ export default function ActionPreview({
             </div>
           </div>
         </div>
+        {crossSaveFailed && (
+          <div className="px-3 pb-2">
+            <NotSavedLine onRetry={handleCrossRetry} />
+          </div>
+        )}
+        {movedToast && (
+          <p role="status" className="px-3 pb-2 text-xs text-muted-foreground">
+            {t("rhythm.crossOut.movedToast")}
+          </p>
+        )}
 
         {postponeModal}
 
@@ -581,7 +653,7 @@ export default function ActionPreview({
       className="flex items-center justify-between gap-4 rounded-md border px-4 py-2 shadow-sm relative"
     >
       <div className="flex items-center gap-3 min-w-0 flex-1">
-        <Checkbox checked={checked} onCheckedChange={handleToggle} />
+        {canCross && <CrossOutControl crossed={crossed} onToggle={handleToggle} title={action.title} />}
         <div ref={infoRef} className="min-w-0 flex-1 flex items-center gap-1.5">
           <button
             type="button"
@@ -616,7 +688,9 @@ export default function ActionPreview({
             </div>
           )}
           <div className="min-w-0">
-            <div className="font-medium text-sm line-clamp-1">{action.title}</div>
+            <div className="font-medium text-sm line-clamp-1">
+              <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
+            </div>
             <div className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
               {tbdDisplay}
               <Badge className={statusColor}>{statusLabel}</Badge>
@@ -654,6 +728,8 @@ export default function ActionPreview({
         </Button>
       </div>
     </div>
+    {crossSaveFailed && <NotSavedLine onRetry={handleCrossRetry} />}
+    {movedToast && <p role="status" className="text-xs text-muted-foreground">{t("rhythm.crossOut.movedToast")}</p>}
     {postponeModal}
     {notesOpen && (
       <NotesModal

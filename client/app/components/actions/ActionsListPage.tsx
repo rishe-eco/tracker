@@ -24,6 +24,12 @@ export interface Action {
   project?: { id: string; title: string } | null;
   goal?: { id: string; title: string } | null;
   milestone?: { id: string; title: string } | null;
+  /** Session rhythm (SR1): a fate hides the cross-out control (PD-19). */
+  actionFate?: string | null;
+  /** Session rhythm (SR1, AC-20): a "justToKnow" item's control is hidden. */
+  reviewSetting?: string | null;
+  /** Session rhythm (SR1, AC-75): crossed for today, unanswered, not done. */
+  crossedPending?: boolean | null;
 }
 
 

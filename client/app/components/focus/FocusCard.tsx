@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "~/api/useApi";
-import { TOGGLE_ACTION, UPDATE_FOCUS_PERIOD } from "~/api/queries";
+import { SET_CROSSED, UPDATE_FOCUS_PERIOD } from "~/api/queries";
 import { ConfirmDialog } from "~/components/ui/confirm-dialog";
 import AddActionForm from "./AddActionForm";
 import CardMenu from "./CardMenu";
@@ -35,17 +35,20 @@ export default function FocusCard({ project, period, todayKey, onChanged, onComp
   // A second tap while the toggle is in flight would undo the first.
   const pending = useRef(false);
 
-  const complete = async (action: FocusAction) => {
+  // toggleAction is gone (SR1): the control crosses or uncrosses — it never
+  // touches `done`, so the row stays and Focus's progress doesn't move
+  // (AC-75). Only crossing (not uncrossing) shows the Undo toast.
+  const crossOrUncross = async (action: FocusAction, crossed: boolean) => {
     if (pending.current) return;
     pending.current = true;
     try {
       setError(null);
-      const res = await call({ query: TOGGLE_ACTION, variables: { id: action.id } });
+      const res = await call({ query: SET_CROSSED, variables: { id: action.id, todayKey, crossed } });
       if (!res) {
         setError(t("focus.saveError"));
         return;
       }
-      onCompleted(action);
+      if (crossed) onCompleted(action);
       onChanged();
     } finally {
       pending.current = false;
@@ -77,7 +80,7 @@ export default function FocusCard({ project, period, todayKey, onChanged, onComp
     <div className="space-y-1">
       <FocusProjectCard
         project={project}
-        onComplete={complete}
+        onToggleCrossed={crossOrUncross}
         onDayClick={(a) => setRescheduleId((cur) => (cur === a.id ? null : a.id))}
         renderBelowRow={(a) =>
           rescheduleId === a.id ? (

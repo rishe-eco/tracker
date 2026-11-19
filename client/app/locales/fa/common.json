@@ -74,7 +74,7 @@
     "saveError": "ذخیره نشد. دوباره امتحان کن.",
     "carriedOver": "از قبل",
     "noProjectsInPeriod": "هنوز پروژه‌ای در این فشرده نیست. با «ویرایش» اضافه کن.",
-    "completed": "انجام شد: {{title}}",
+    "crossedOut": "خط خورد: {{title}}",
     "undo": "برگردان",
     "day": "روز",
     "dayOptional": "روز (اختیاری)",
@@ -2511,6 +2511,16 @@
     "staleBuild": {
       "message": "Tracker به‌روزرسانی شد.",
       "reload": "بارگذاری دوباره"
+    },
+    "notSaved": {
+      "message": "ذخیره نشد.",
+      "tryAgain": "دوباره امتحان کن"
+    },
+    "crossOut": {
+      "cross": "{{title}} رو خط بزن",
+      "uncross": "خط {{title}} رو بردار",
+      "movedToast": "به امروز منتقل شد و خط خورد",
+      "movesAtNextSession": "توی نشست بعدیت جابه‌جا می‌شه"
     }
   }
 }

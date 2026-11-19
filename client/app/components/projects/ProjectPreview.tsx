@@ -29,7 +29,16 @@ export interface Project {
   dod?: string;
   startDate?: Date | null;
   endDate?: Date | null;
-  actions: { id: string; title: string; done: boolean; tbd?: Date }[];
+  actions: {
+    id: string;
+    title: string;
+    done: boolean;
+    tbd?: Date;
+    /** Session rhythm (SR1, AC-75): crossed for today, unanswered, not done. */
+    crossedPending?: boolean | null;
+    actionFate?: string | null;
+    reviewSetting?: string | null;
+  }[];
   id: string;
 }
 
@@ -292,6 +301,12 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
     });
   };
 
+  // SR1: ActionPreview's own save already reached the server; this just
+  // keeps the accordion's local copy in step so AC-75's line can read it.
+  const handleCrossedChange = (actionId: string, crossedPending: boolean) => {
+    setProjectActions((prev) => prev.map((a) => (a.id === actionId ? { ...a, crossedPending } : a)));
+  };
+
   if (compact) {
     return (
       <>
@@ -534,11 +549,14 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
             </div>
 
             {/* Progress bar separator */}
-            <div className="px-4 pb-2">
+            <div className="px-4 pb-2 space-y-1">
               <Progress
                 value={projectActions.length ? (doneCount / projectActions.length) * 100 : 0}
                 className="h-2"
               />
+              {projectActions.some((a) => a.crossedPending) && (
+                <p className="text-xs text-muted-foreground">{t("rhythm.crossOut.movesAtNextSession")}</p>
+              )}
             </div>
 
             {/* Section 2: actions + add */}
@@ -566,6 +584,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
                       );
                       onActionAdded?.();
                     }}
+                    onCrossedChange={handleCrossedChange}
                     returnTo={{ from: "project", projectId: id }}
                   />
                   <Button
@@ -624,6 +643,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
                         );
                         onActionAdded?.();
                       }}
+                      onCrossedChange={handleCrossedChange}
                       returnTo={{ from: "project", projectId: id }}
                     />
                   ))}

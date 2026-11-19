@@ -74,7 +74,7 @@
     "saveError": "Couldn't save. Try again.",
     "carriedOver": "carried over",
     "noProjectsInPeriod": "No projects in this period yet. Use Edit to add some.",
-    "completed": "Done: {{title}}",
+    "crossedOut": "Crossed out: {{title}}",
     "undo": "Undo",
     "day": "Day",
     "dayOptional": "Day (optional)",
@@ -2529,6 +2529,16 @@
     "staleBuild": {
       "message": "Tracker was updated.",
       "reload": "Reload"
+    },
+    "notSaved": {
+      "message": "Not saved.",
+      "tryAgain": "Try again"
+    },
+    "crossOut": {
+      "cross": "Cross out {{title}}",
+      "uncross": "Uncross {{title}}",
+      "movedToast": "Moved to today and crossed out",
+      "movesAtNextSession": "Moves at your next session"
     }
   }
 }

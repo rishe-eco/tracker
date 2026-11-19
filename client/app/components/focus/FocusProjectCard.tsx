@@ -2,12 +2,13 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 import { Badge } from "~/components/ui/badge";
-import { Checkbox } from "~/components/ui/checkbox";
 import { Progress } from "~/components/ui/progress";
 import { useAppDate } from "~/i18n/useAppDate";
 import { parseDateOnly } from "~/utils/dateUtils";
+import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
 import {
   NEXT_ACTIONS_SHOWN,
+  hasCrossedPending,
   openActions,
   projectContext,
   projectProgress,
@@ -17,8 +18,8 @@ import {
 
 type Props = {
   project: FocusProject;
-  /** Completes an action (B3). Without it the checkbox renders disabled. */
-  onComplete?: (action: FocusAction) => void;
+  /** Crosses or uncrosses an action (SR1). Without it the control renders disabled. */
+  onToggleCrossed?: (action: FocusAction, crossed: boolean) => void;
   /** Opens the reschedule popover for an action (B3). Without it the day is plain text. */
   onDayClick?: (action: FocusAction) => void;
   /** Rendered directly under a row — the reschedule popover's slot (B3). */
@@ -41,7 +42,7 @@ type Props = {
  */
 export default function FocusProjectCard({
   project,
-  onComplete,
+  onToggleCrossed,
   onDayClick,
   renderBelowRow,
   onAddAction,
@@ -91,6 +92,9 @@ export default function FocusProjectCard({
         <div className="space-y-1">
           <p className="text-sm">{t("focus.actionsDone", { done, total })}</p>
           <Progress value={(done / total) * 100} className="h-2" />
+          {hasCrossedPending(project) && (
+            <p className="text-xs text-muted-foreground">{t("rhythm.crossOut.movesAtNextSession")}</p>
+          )}
         </div>
       )}
 
@@ -103,15 +107,16 @@ export default function FocusProjectCard({
           {shown.map((a) => (
             <li key={a.id}>
               <div className="flex items-center gap-2 py-1.5 text-sm">
-                <Checkbox
-                  checked={false}
-                  disabled={!onComplete}
-                  onCheckedChange={() => onComplete?.(a)}
-                  onClick={(e) => e.stopPropagation()}
-                  aria-label={a.title}
-                />
+                {a.reviewSetting !== "justToKnow" && (
+                  <CrossOutControl
+                    crossed={Boolean(a.crossedPending)}
+                    disabled={!onToggleCrossed}
+                    onToggle={() => onToggleCrossed?.(a, !a.crossedPending)}
+                    title={a.title}
+                  />
+                )}
                 <Link to={`/activities/action/${a.id}`} className="min-w-0 flex-1 truncate hover:underline">
-                  {a.title}
+                  <CrossedTitle crossed={Boolean(a.crossedPending)}>{a.title}</CrossedTitle>
                 </Link>
                 {onDayClick ? (
                   <button

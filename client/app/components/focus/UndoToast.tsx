@@ -32,7 +32,7 @@ export default function UndoToast({ title, onUndo, onExpire, durationMs = UNDO_M
       className="fixed inset-x-4 bottom-20 z-40 mx-auto flex max-w-sm items-center justify-between gap-3 rounded-md border bg-card px-4 py-3 text-sm shadow-lg md:bottom-6"
       data-testid="focus-undo-toast"
     >
-      <span className="min-w-0 truncate">{t("focus.completed", { title })}</span>
+      <span className="min-w-0 truncate">{t("focus.crossedOut", { title })}</span>
       <button type="button" className="shrink-0 font-medium text-primary hover:underline" onClick={onUndo}>
         {t("focus.undo")}
       </button>
