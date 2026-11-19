@@ -3278,3 +3278,70 @@ export const GET_REFLECT_PAST_ENTRY = `
     }
   }
 `;
+
+// ── Session rhythm, the session screens (build plan §5 SR6) ──────────────
+// startSession returns the view; the other five writes return a Boolean, and
+// the screen reads rhythmSession again after each one (SR4, call 1).
+const RHYTHM_SESSION_FIELDS = `
+  id
+  dateKey
+  step
+  lookBackFromKey
+  lookBackToKey
+  gap { fromKey toKey }
+  gapChoice
+  lookBackStartedAt
+  lookBackFinishedAt
+  days {
+    dateKey
+    items {
+      answer
+      followUp
+      prefilled
+      crossed
+      action { id title tbd forDate startTimeOfDay }
+    }
+  }
+`;
+
+export const START_SESSION = `
+  mutation StartSession($todayKey: String!) {
+    startSession(todayKey: $todayKey) { ${RHYTHM_SESSION_FIELDS} }
+  }
+`;
+
+export const GET_RHYTHM_SESSION = `
+  query GetRhythmSession($todayKey: String!) {
+    rhythmSession(todayKey: $todayKey) { ${RHYTHM_SESSION_FIELDS} }
+  }
+`;
+
+export const ANSWER_ITEM = `
+  mutation AnswerItem($sessionId: ID!, $actionId: ID!, $dateKey: String!, $answer: RhythmAnswer!, $followUp: RhythmFollowUp, $moveToKey: String, $todayKey: String!) {
+    answerItem(sessionId: $sessionId, actionId: $actionId, dateKey: $dateKey, answer: $answer, followUp: $followUp, moveToKey: $moveToKey, todayKey: $todayKey)
+  }
+`;
+
+export const CONFIRM_CROSSED = `
+  mutation ConfirmCrossed($sessionId: ID!) {
+    confirmCrossed(sessionId: $sessionId)
+  }
+`;
+
+export const COMPLETE_LOOK_BACK = `
+  mutation CompleteLookBack($sessionId: ID!) {
+    completeLookBack(sessionId: $sessionId)
+  }
+`;
+
+export const SET_DONT_ASK = `
+  mutation SetDontAsk($sessionId: ID!, $actionId: ID!, $on: Boolean!, $todayKey: String!) {
+    setDontAsk(sessionId: $sessionId, actionId: $actionId, on: $on, todayKey: $todayKey)
+  }
+`;
+
+export const SET_GAP_CHOICE = `
+  mutation SetGapChoice($sessionId: ID!, $choice: GapChoice) {
+    setGapChoice(sessionId: $sessionId, choice: $choice)
+  }
+`;

@@ -2547,6 +2547,51 @@
       "moveUp": "بالاتر ببر",
       "moveDown": "پایین‌تر ببر",
       "orderHandle": "جابه‌جا کردن {{title}}"
+    },
+    "session": {
+      "title": "نشست",
+      "backToToday": "امروز",
+      "stepsLabel": "مرحله‌های نشست",
+      "steps": {
+        "lookBack": "نگاه به عقب",
+        "lookAhead": "نگاه به جلو",
+        "whenWhere": "کی و کجا"
+      },
+      "savedAsYouGo": "همون لحظه ذخیره می‌شه",
+      "loadError": "نشست باز نشد.",
+      "tryAgain": "دوباره امتحان کن",
+      "crossedOut": "خط‌خورده‌ها",
+      "notCrossed": "خط‌نخورده‌ها",
+      "confirmThese": "اینا رو تأیید کن",
+      "answer": {
+        "happened": "انجام شد",
+        "partly": "نصفه انجام شد",
+        "didntHappen": "انجام نشد",
+        "noLongerMatters": "دیگه مهم نیست"
+      },
+      "change": "تغییر",
+      "followUp": {
+        "placeRest": "بقیه‌ش رو بذار روی یه روز",
+        "moveAhead": "ببرش یه روز جلوتر",
+        "setAside": "بذارش کنار",
+        "letGo": "ولش کن",
+        "optional": "همه‌ش اختیاریه. اگه چیزی انتخاب نکنی، همون روز می‌مونه."
+      },
+      "dontAsk": "نپرس",
+      "dontAskToast": "دیگه دربارهٔ «{{title}}» نمی‌پرسم.",
+      "undo": "برگردون",
+      "skipRest": "بقیه رو رد کن",
+      "lookAhead": "نگاه به جلو",
+      "empty": "چیزی برای نگاه به عقب نیست.",
+      "continue": "ادامه",
+      "gap": {
+        "range": "{{from}} – {{to}}",
+        "line": "این روزها رو رد کن، یا یکی‌یکی جواب بده.",
+        "notTracked": "ثبت نشده",
+        "fillIn": "پر کن",
+        "notTrackedLine": "ثبت نشده"
+      },
+      "placeholder": "نگاه به جلو هنوز نیومده."
     }
   }
 }

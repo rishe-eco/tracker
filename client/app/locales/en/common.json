@@ -2565,6 +2565,51 @@
       "moveUp": "Move up",
       "moveDown": "Move down",
       "orderHandle": "Reorder {{title}}"
+    },
+    "session": {
+      "title": "Session",
+      "backToToday": "Today",
+      "stepsLabel": "Session steps",
+      "steps": {
+        "lookBack": "Look back",
+        "lookAhead": "Look ahead",
+        "whenWhere": "When and where"
+      },
+      "savedAsYouGo": "Saved as you go",
+      "loadError": "The session didn't load.",
+      "tryAgain": "Try again",
+      "crossedOut": "Crossed out",
+      "notCrossed": "Not crossed",
+      "confirmThese": "Confirm these",
+      "answer": {
+        "happened": "happened",
+        "partly": "partly",
+        "didntHappen": "didn't happen",
+        "noLongerMatters": "no longer matters"
+      },
+      "change": "change",
+      "followUp": {
+        "placeRest": "Place the rest",
+        "moveAhead": "Move to a day ahead",
+        "setAside": "Set it aside",
+        "letGo": "Let it go",
+        "optional": "All optional. With none, it stays on its day."
+      },
+      "dontAsk": "Don't ask about this",
+      "dontAskToast": "Won't ask about \"{{title}}\" again.",
+      "undo": "Undo",
+      "skipRest": "Skip the rest",
+      "lookAhead": "Look ahead",
+      "empty": "Nothing to look back on.",
+      "continue": "Continue",
+      "gap": {
+        "range": "{{from}} – {{to}}",
+        "line": "Skip these days, or answer them one by one.",
+        "notTracked": "Not tracked",
+        "fillIn": "Fill in",
+        "notTrackedLine": "not tracked"
+      },
+      "placeholder": "The look ahead isn't here yet."
     }
   }
 }

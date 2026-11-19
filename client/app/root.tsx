@@ -52,6 +52,7 @@ export function ProtectedAppLayout() {
   }
 
   const internal = isInternalPage(location.pathname);
+  const onSession = (location.pathname.replace(/\/$/, "") || "/") === "/session";
   // The first-run tour is about the productivity system — goals, intervals, the
   // daily rituals. Over a tool it is an interruption, and over a timed drill it
   // is an interruption with the clock already running behind it. Every tool has
@@ -63,14 +64,18 @@ export function ProtectedAppLayout() {
     <OnboardingTourProvider enabled={isAuthenticated}>
     {isAuthenticated && <OnboardingSlideshow suppressed={tourSuppressed} />}
     <div className="flex h-screen flex-col md:flex-row">
-      <ResponsiveNavigation
-        sidebarItems={getSidebarItems(t)}
-        bottomBarItems={getBottomBarItems(t)}
-        hideBottomBar={internal}
-      />
+      {/* /session is its own page (§4.4, SR6): no navigation. */}
+      {!onSession && (
+        <ResponsiveNavigation
+          sidebarItems={getSidebarItems(t)}
+          bottomBarItems={getBottomBarItems(t)}
+          hideBottomBar={internal}
+        />
+      )}
       <div className={cn("flex-1 flex flex-col min-h-0", !internal && "pb-16")}>
-        {/* AC-23: the add control and N, on every protected page, never on sign-in. */}
-        {isAuthenticated && !isPublic && <AppTopBar />}
+        {/* AC-23: the add control and N, on every protected page, never on sign-in.
+            On /session no bar is drawn, but N and the sheet stay (AC-73). */}
+        {isAuthenticated && !isPublic && <AppTopBar barless={onSession} />}
         <Outlet />
       </div>
     </div>

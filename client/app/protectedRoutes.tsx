@@ -9,6 +9,7 @@ import TimeThemesListPage from "./components/timeThemes/TimeThemesListPage";
 import TimeThemeForm from "./components/timeThemes/TimeThemeForm";
 import TodayPage from "./components/today/TodayPage";
 import FocusPage from "./components/focus/FocusPage";
+import SessionPage from "./components/session/SessionPage";
 import ActionsListPage from "./components/actions/ActionsListPage";
 import ActionForm from "./components/actions/ActionForm";
 import ProjectsListPage from "./components/projects/ProjectsListPage";
@@ -235,6 +236,11 @@ export default [
   {
     path: "/focus",
     element: <FocusPage />,
+  },
+  {
+    // The session (SR6): its own page, without the app's navigation (root.tsx).
+    path: "/session",
+    element: <SessionPage />,
   },
   {
     path: "/activities/actions",

@@ -14,7 +14,7 @@ export const CAPTURE_TOAST_MS = 4000;
  * It also owns the capture sheet, `N`, and the confirmation toast, so capture
  * has one host and the one caller (no global toast system, SR3 decision 3).
  */
-export default function AppTopBar() {
+export default function AppTopBar({ barless = false }: { barless?: boolean } = {}) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -41,22 +41,25 @@ export default function AppTopBar() {
 
   return (
     <>
-      <header
-        data-testid="app-top-bar"
-        className="flex min-h-12 shrink-0 items-center justify-end border-b bg-background px-3"
-      >
-        <button
-          type="button"
-          aria-label={t("rhythm.topBar.add")}
-          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium hover:bg-muted"
-          onClick={openSheet}
+      {/* `barless` is `/session` (AC-73, SR6): no bar is drawn, but N, the sheet and the toast stay. */}
+      {!barless && (
+        <header
+          data-testid="app-top-bar"
+          className="flex min-h-12 shrink-0 items-center justify-end border-b bg-background px-3"
         >
-          <Plus className="size-5" aria-hidden />
-          <span className="hidden md:inline" aria-hidden>
-            {t("rhythm.topBar.add")}
-          </span>
-        </button>
-      </header>
+          <button
+            type="button"
+            aria-label={t("rhythm.topBar.add")}
+            className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium hover:bg-muted"
+            onClick={openSheet}
+          >
+            <Plus className="size-5" aria-hidden />
+            <span className="hidden md:inline" aria-hidden>
+              {t("rhythm.topBar.add")}
+            </span>
+          </button>
+        </header>
+      )}
       {open && <CaptureSheet onClose={() => setOpen(false)} onCaptured={captured} />}
       {toast && (
         <div
