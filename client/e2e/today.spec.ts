@@ -3,6 +3,7 @@ import { authenticate } from "./helpers/auth";
 import { gql } from "./helpers/api";
 import { ADD_ACTION, DELETE_ACTION, GET_ACTIONS, GET_PROJECTS, DELETE_PROJECT, ADD_PROJECT } from "../app/api/queries";
 import { expectHitAreas } from "./helpers/hitArea";
+import { expectReflow } from "./helpers/reflow";
 
 function dateKey(offsetDays: number): string {
   const d = new Date();
@@ -217,3 +218,65 @@ test("Today at desktop width: session line, list and fold work the same way (120
   await page.getByRole("button", { name: "Cross out Fix the bug" }).click();
   await expect(page.getByRole("button", { name: "Crossed out" })).toBeVisible();
 });
+
+// The reflow rule (review checklist §4, design checklist §4): at 180 px and
+// 360 px, in en and fa, every control on a full Today sits inside the content
+// column and nothing scrolls sideways — timed rows with the Overlaps mark and
+// a project, "Any time", an open Move up/down menu, and the open fold. The
+// build plan's §5 SR2 Tests line names 180 px; the card left it to verify.
+// Screenshots go to .tmp/ for the reviewer's look (light scheme; nothing sets
+// `.dark` yet).
+for (const lang of ["en", "fa"] as const) {
+  for (const width of [180, 360]) {
+    test(`a full Today reflows at ${width} px in ${lang}: no control outside the column, no sideways scroll`, async ({
+      page,
+      request,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      const { addProject } = await gql(request, ADD_PROJECT, { title: "Backend", priority: "P" });
+      await gql(request, ADD_ACTION, {
+        title: "Review the quarterly draft with the whole team", tbd: TODAY, projectId: addProject.id,
+        priority: "P", estimatedTimeMinutes: 60, startTimeOfDay: "10:00",
+      });
+      await gql(request, ADD_ACTION, {
+        title: "Team call", tbd: TODAY, priority: "P", estimatedTimeMinutes: 60, startTimeOfDay: "10:30",
+      });
+      await gql(request, ADD_ACTION, { title: "Read chapter 3", tbd: TODAY, priority: "P" });
+      await gql(request, ADD_ACTION, { title: "Stretch", tbd: TODAY, priority: "P" });
+      await gql(request, ADD_ACTION, { title: "Call the plumber", tbd: TODAY, priority: "P" });
+
+      await authenticate(page);
+      if (lang === "fa") await page.addInitScript(() => window.localStorage.setItem("tracker.language", "fa"));
+      await page.goto("/today");
+      await expect(page.getByText("Call the plumber")).toBeVisible({ timeout: 8000 });
+      await expect(page.locator("html")).toHaveAttribute("dir", lang === "fa" ? "rtl" : "ltr");
+      await expect(page.getByTestId("session-line")).toBeVisible();
+      await expectReflow(page);
+      // verify SR2: a row's meta line (time, project or source) stays inside
+      // its text column, never running under the handle at 180 px.
+      const spill = await page.evaluate(() => {
+        const out: string[] = [];
+        document.querySelectorAll('[data-testid="today-row-meta"]').forEach((meta) => {
+          const col = (meta.parentElement as HTMLElement).getBoundingClientRect();
+          meta.querySelectorAll(":scope > *").forEach((el) => {
+            const r = el.getBoundingClientRect();
+            if (r.left < col.left - 1 || r.right > col.right + 1) out.push((el.textContent ?? "").trim());
+          });
+        });
+        return out;
+      });
+      expect(spill, "meta text running outside its row's text column").toEqual([]);
+
+      // Cross one, open the fold, open a Move up/down menu.
+      await page.getByTestId("today-row").filter({ hasText: "Call the plumber" }).getByTestId("cross-out-control").click();
+      await expect(page.getByTestId("today-row").filter({ hasText: "Call the plumber" })).toHaveCount(0);
+      const fold = page.getByRole("button", { name: lang === "fa" ? "خط‌خورده‌ها" : "Crossed out" });
+      await fold.click();
+      await expect(fold).toHaveAttribute("aria-expanded", "true");
+      await page.getByTestId("today-row").filter({ hasText: "Stretch" }).locator("[data-today-menu-root] > button").click();
+      await expect(page.getByRole("menuitem").first()).toBeVisible();
+      await expectReflow(page);
+      await page.screenshot({ path: `.tmp/sr2-verify-today-${lang}-${width}.png`, fullPage: true });
+    });
+  }
+}

@@ -70,6 +70,9 @@ export default function TodayRow({
   // server refuses both anyway (convention 1's ensureOwned-style refusal).
   const canCross = action.actionFate == null && action.reviewSetting !== "justToKnow";
   const isJustToKnow = action.reviewSetting === "justToKnow";
+  // W27: Move up / Move down are each hidden at the group's edge, so a row
+  // alone in its group has no menu — its handle only drags (verify SR2).
+  const hasMenu = canMoveUp || canMoveDown;
 
   const sourceLabel = isJustToKnow
     ? t("rhythm.today.justToKnow")
@@ -113,9 +116,13 @@ export default function TodayRow({
         <div className="truncate text-sm font-medium">
           <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
         </div>
-        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-          {action.startTimeOfDay && <bdi dir="ltr">{action.startTimeOfDay}</bdi>}
-          {sourceLabel && <span>{sourceLabel}</span>}
+        <div data-testid="today-row-meta" className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+          {action.startTimeOfDay && (
+            <bdi dir="ltr" className="min-w-0 truncate">
+              {action.startTimeOfDay}
+            </bdi>
+          )}
+          {sourceLabel && <span className="min-w-0 truncate">{sourceLabel}</span>}
         </div>
         {crossSaveFailed && <NotSavedLine onRetry={onCrossRetry} />}
       </div>
@@ -124,15 +131,15 @@ export default function TodayRow({
           type="button"
           {...attributes}
           {...listeners}
-          onClick={onToggleMenu}
+          onClick={hasMenu ? onToggleMenu : undefined}
           aria-label={t("rhythm.today.orderHandle", { title: action.title })}
-          aria-haspopup="menu"
-          aria-expanded={menuOpen}
+          aria-haspopup={hasMenu ? "menu" : undefined}
+          aria-expanded={hasMenu ? menuOpen : undefined}
           className="touch-none cursor-grab rounded p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
         >
           <GripVertical className="h-4 w-4" />
         </button>
-        {menuOpen && (canMoveUp || canMoveDown) && (
+        {menuOpen && hasMenu && (
           <div
             role="menu"
             className="absolute end-0 top-full z-50 mt-1 min-w-[140px] rounded-md border bg-popover py-1 shadow-md"
