@@ -5,8 +5,6 @@
  */
 export const MODULE_KEYS = [
   "today",
-  "pre-day",
-  "after-day",
   "goals-list",
   "manage-goal",
   "projects-list",

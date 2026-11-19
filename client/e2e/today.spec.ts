@@ -1,7 +1,16 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { authenticate } from "./helpers/auth";
 import { gql } from "./helpers/api";
-import { GET_ACTIONS, DELETE_ACTION, GET_PROJECTS, DELETE_PROJECT, ADD_PROJECT, ADD_ACTION } from "../app/api/queries";
+import { ADD_ACTION, DELETE_ACTION, GET_ACTIONS, GET_PROJECTS, DELETE_PROJECT, ADD_PROJECT } from "../app/api/queries";
+import { expectHitAreas } from "./helpers/hitArea";
+
+function dateKey(offsetDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + offsetDays);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+const TODAY = dateKey(0);
 
 async function clearActionsAndProjects(request: Parameters<typeof gql>[0]) {
   // Actions must be cleared before projects (project delete sets projectId to null via SetNull)
@@ -16,75 +25,195 @@ async function clearActionsAndProjects(request: Parameters<typeof gql>[0]) {
 }
 
 test.beforeEach(async ({ request }) => {
+  // The first navigation of a run compiles the route's bundle in Vite's dev
+  // server, which can run past the 30 s default on this app's size — an
+  // environment cost, not a hang (brief-common's Debugging section).
+  test.setTimeout(75_000);
   await clearActionsAndProjects(request);
 });
 
-// ── Simple: page renders ──────────────────────────────────────────────────────
+/** A hold-then-drag (W27): PointerSensor's activation constraint is `{ delay: 150, tolerance: 5 }`. */
+async function dragHandle(page: Page, fromHandleName: string, toRowTitle: string) {
+  const handle = page.getByRole("button", { name: fromHandleName });
+  const fromBox = await handle.boundingBox();
+  const toRow = page.getByTestId("today-row").filter({ hasText: toRowTitle });
+  const toBox = await toRow.boundingBox();
+  if (!fromBox || !toBox) throw new Error("drag source or target not visible");
+  await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(220); // past the 150 ms hold
+  await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 10 });
+  await page.mouse.up();
+}
 
-test("today page shows heading and Organize/Review buttons", async ({ page }) => {
+// J1.1, AC-3, AC-8: Today opens with nothing before the list.
+test("Today opens with the session line, no Organize/Review button, no wizard (J1.1)", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
   await authenticate(page);
   await page.goto("/today");
 
   await expect(page.getByRole("heading", { name: "Today" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Organize" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Review" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Organize" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Review" })).toHaveCount(0);
+  // Five forms (§4.1): this user's first visit reads "Plan your next days".
+  await expect(page.getByTestId("session-line")).toBeVisible();
+  await expect(page.getByTestId("session-line")).toContainText("Plan your next days");
+  await expect(page.getByRole("link", { name: "Start" })).toBeVisible();
 });
 
-test("today page shows empty state when no actions returned", async ({ page }) => {
+// J2.13a, AC-68: an empty day.
+test('an empty day shows "Nothing on today." with no fold and no illustration (AC-68)', async ({ page }) => {
   await authenticate(page);
   await page.goto("/today");
-
-  await expect(page.getByText("No linked actions for today.")).toBeVisible();
-  await expect(page.getByText("No standalone actions for today.")).toBeVisible();
+  await expect(page.getByText("Nothing on today.")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText("Crossed out")).toHaveCount(0);
 });
 
-test("today page shows linked action card from API", async ({ page, request }) => {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+// J1.3, AC-9, AC-15: timed rows by start time, then "Any time"; overlapping timed rows carry the amber mark.
+test('timed rows order by start time, then "Any time"; overlapping rows carry the Overlaps mark (J1.3)', async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await gql(request, ADD_ACTION, {
+    title: "Review draft", tbd: TODAY, priority: "P", estimatedTimeMinutes: 60, startTimeOfDay: "10:00",
+  });
+  await gql(request, ADD_ACTION, {
+    title: "Team call", tbd: TODAY, priority: "P", estimatedTimeMinutes: 60, startTimeOfDay: "10:30",
+  });
+  await gql(request, ADD_ACTION, { title: "Call the plumber", tbd: TODAY, priority: "P", startTimeOfDay: "08:30" });
+  await gql(request, ADD_ACTION, { title: "Read chapter 3", tbd: TODAY, priority: "P" });
+
+  await authenticate(page);
+  await page.goto("/today");
+  await expect(page.getByText("Call the plumber")).toBeVisible({ timeout: 8000 });
+
+  const rows = page.getByTestId("today-row");
+  await expect(rows).toHaveCount(4);
+  await expect(rows.nth(0)).toContainText("Call the plumber"); // 08:30, earliest
+  await expect(rows.nth(1)).toContainText("Review draft"); // 10:00
+  await expect(rows.nth(2)).toContainText("Team call"); // 10:30
+  await expect(page.getByText("Any time")).toBeVisible();
+  await expect(rows.nth(3)).toContainText("Read chapter 3"); // untimed, after "Any time"
+
+  await expect(page.getByTestId("overlap-mark").first()).toHaveAttribute("aria-label", "Overlaps");
+  // Only the two overlapping timed rows carry the mark.
+  await expect(page.getByTestId("overlap-mark")).toHaveCount(2);
+});
+
+// J2.1a, J2.2, J2.3, AC-14, AC-18, AC-22: crossing, the fold, and uncrossing.
+test("crossing strikes a row and moves it into the closed fold; the fold is hidden until something is crossed; uncrossing restores its place (J2.2, J2.3)", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await gql(request, ADD_ACTION, { title: "Call the plumber", tbd: TODAY, priority: "P" });
+  await gql(request, ADD_ACTION, { title: "Read chapter 3", tbd: TODAY, priority: "P" });
+
+  await authenticate(page);
+  await page.goto("/today");
+  await expect(page.getByText("Call the plumber")).toBeVisible({ timeout: 8000 });
+
+  // J2.1a: nothing crossed yet, no fold.
+  await expect(page.getByText("Crossed out")).toHaveCount(0);
+
+  const control = page.getByRole("button", { name: "Cross out Call the plumber" });
+  await expectHitAreas(page, ['[data-testid="cross-out-control"]']);
+  await control.click();
+
+  // The row left the open list at once and now sits only in the closed fold
+  // (it has no handle or time row there — just the control and the title).
+  await expect(page.getByTestId("today-row").filter({ hasText: "Call the plumber" })).toHaveCount(0);
+  const fold = page.getByRole("button", { name: "Crossed out" });
+  await expect(fold).toBeVisible();
+  await expect(fold).toHaveAttribute("aria-expanded", "false");
+
+  await fold.click();
+  const uncross = page.getByRole("button", { name: "Uncross Call the plumber" });
+  await expect(uncross).toBeVisible();
+  await expect(uncross).toHaveAttribute("aria-pressed", "true");
+
+  // Uncrossing on the same day returns it to the open list (AC-18).
+  await uncross.click();
+  await expect(page.getByTestId("today-row").filter({ hasText: "Call the plumber" })).toBeVisible();
+});
+
+// AC-11, AC-74: Move up/down, and the order survives a reload.
+test("Move up reorders within \"Any time\", and the order survives a reload (AC-11, AC-74)", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await gql(request, ADD_ACTION, { title: "Read chapter 3", tbd: TODAY, priority: "P" });
+  await gql(request, ADD_ACTION, { title: "Stretch", tbd: TODAY, priority: "P" });
+
+  await authenticate(page);
+  await page.goto("/today");
+  await expect(page.getByText("Read chapter 3")).toBeVisible({ timeout: 8000 });
+
+  let rows = page.getByTestId("today-row");
+  await expect(rows.nth(0)).toContainText("Read chapter 3");
+  await expect(rows.nth(1)).toContainText("Stretch");
+
+  await expectHitAreas(page, ['[aria-label^="Reorder"]']);
+
+  // Tap the second row's handle, then Move up (W27): same effect as a drag.
+  await page.getByRole("button", { name: "Reorder Stretch" }).click();
+  await page.getByRole("menuitem", { name: "Move up" }).click();
+
+  rows = page.getByTestId("today-row");
+  await expect(rows.nth(0)).toContainText("Stretch");
+  await expect(rows.nth(1)).toContainText("Read chapter 3");
+
+  await page.reload();
+  await expect(page.getByText("Stretch")).toBeVisible({ timeout: 8000 });
+  rows = page.getByTestId("today-row");
+  await expect(rows.nth(0)).toContainText("Stretch");
+  await expect(rows.nth(1)).toContainText("Read chapter 3");
+});
+
+// W6, W27: a drop across start times is refused and the row slides back.
+test("a drag across start times is refused and the row slides back, with no message (W6, W27)", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await gql(request, ADD_ACTION, { title: "Gym", tbd: TODAY, priority: "P", startTimeOfDay: "09:00" });
+  await gql(request, ADD_ACTION, { title: "Stretch", tbd: TODAY, priority: "P" });
+
+  await authenticate(page);
+  await page.goto("/today");
+  await expect(page.getByText("Gym")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByText("Stretch")).toBeVisible();
+
+  await dragHandle(page, "Reorder Stretch", "Gym");
+
+  // Nothing moved: the timed row is still first, "Stretch" still under "Any time".
+  const rows = page.getByTestId("today-row");
+  await expect(rows.nth(0)).toContainText("Gym");
+  await expect(rows.nth(1)).toContainText("Stretch");
+  await expect(page.getByText(/didn't load|Not saved/i)).toHaveCount(0);
+});
+
+// Plates 1, 2: desktop, one narrow column, no side panel (§4.9).
+test("Today at desktop width: session line, list and fold work the same way (1200 px)", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
   const { addProject } = await gql(request, ADD_PROJECT, { title: "Backend", priority: "P" });
   await gql(request, ADD_ACTION, {
-    title: "Fix the bug", tbd: today, projectId: addProject.id,
-    priority: "P", estimatedTimeMinutes: 30, startTimeOfDay: "09:00",
+    title: "Fix the bug", tbd: TODAY, projectId: addProject.id, priority: "P", estimatedTimeMinutes: 30,
+    startTimeOfDay: "09:00",
   });
 
   await authenticate(page);
   await page.goto("/today");
 
   await expect(page.getByText("Fix the bug")).toBeVisible({ timeout: 8000 });
-});
+  await expect(page.getByText("Backend")).toBeVisible();
+  await expect(page.getByTestId("session-line")).toBeVisible();
 
-// ── Complex: interactions ──────────────────────────────────────────────────────
-
-test("toggle action checkbox marks action as done", async ({ page, request }) => {
-  const now = new Date();
-  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-  const { addProject } = await gql(request, ADD_PROJECT, { title: "Backend", priority: "P" });
-  await gql(request, ADD_ACTION, {
-    title: "Fix the bug", tbd: today, projectId: addProject.id,
-    priority: "P", estimatedTimeMinutes: 30, startTimeOfDay: "09:00",
-  });
-
-  await authenticate(page);
-  await page.goto("/today");
-  await expect(page.getByText("Fix the bug")).toBeVisible({ timeout: 8000 });
-
-  const checkbox = page.getByRole("checkbox").first();
-  await checkbox.click();
-
-  await expect(checkbox).toBeChecked({ timeout: 5000 });
-});
-
-test("add standalone action: title + est + time → action appears in list", async ({ page }) => {
-  await authenticate(page);
-  await page.goto("/today");
-
-  await page.getByPlaceholder("Add a new action (title)").fill("Buy groceries");
-
-  await page.locator("#today-add-estimated").waitFor({ state: "visible" });
-  await page.locator("#today-add-estimated").fill("30");
-  await page.locator("#today-add-time").fill("10:00");
-
-  await page.locator("#today-add-action-title ~ button").click();
-
-  await expect(page.getByText("Buy groceries")).toBeVisible({ timeout: 5000 });
+  await page.getByRole("button", { name: "Cross out Fix the bug" }).click();
+  await expect(page.getByRole("button", { name: "Crossed out" })).toBeVisible();
 });
