@@ -92,6 +92,12 @@ async function uncross(prisma: PrismaClient, action: Action, todayKey: string): 
   const record = await prisma.dayRecord.findUnique({
     where: { actionId_dateKey: { actionId: action.id, dateKey: todayKey } },
   });
+  // An open crossing from an earlier day (crossedAt set, no look-back answer)
+  // keeps `crossedPending` true; clear it too, without restoring any date, or
+  // the control stays dead on every later day.
+  await prisma.dayRecord.deleteMany({
+    where: { actionId: action.id, dateKey: { not: todayKey }, crossedAt: { not: null }, answer: null },
+  });
   if (!record) return { action, moved: false };
 
   let updated = action;

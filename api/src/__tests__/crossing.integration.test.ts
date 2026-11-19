@@ -176,21 +176,36 @@ describe("setCrossed — uncrossing", () => {
     expect(restored.tbd).toBeNull();
   });
 
-  it("a later day's uncross is a no-op: the crossing's own day record isn't there", async () => {
+  // Re-review item 1: the open crossing from an earlier day must be clearable
+  // on a later day, or crossedPending stays true and the control is dead.
+  it("a later day's uncross clears the earlier open crossing without restoring the date", async () => {
     const user = await createTestUser();
     const ctx = makeCtx(user);
     const action = await makeAction(user.id, { tbd: dateAt(FUTURE), firstDueKey: FUTURE });
     await setCrossed(prisma, ctx, action.id, TODAY, true);
 
     const laterKey = "2026-12-02";
-    const { action: unchanged, moved } = await setCrossed(prisma, ctx, action.id, laterKey, false);
+    const { action: after, moved } = await setCrossed(prisma, ctx, action.id, laterKey, false);
     expect(moved).toBe(false);
-    expect(unchanged.tbd).toEqual(dateAt(TODAY)); // still where the crossing left it
+    expect(after.tbd).toEqual(dateAt(TODAY)); // not restored: it stays where the crossing left it
 
-    const record = await prisma.dayRecord.findUniqueOrThrow({
-      where: { actionId_dateKey: { actionId: action.id, dateKey: TODAY } },
+    const records = await prisma.dayRecord.findMany({ where: { actionId: action.id } });
+    expect(records).toHaveLength(0);
+    const rows = [{ id: action.id, done: false }];
+    await attachCrossedPending(prisma, rows as any);
+    expect((rows[0] as any).crossedPending).toBe(false);
+  });
+
+  it("a later day's uncross keeps an earlier record that holds an answer", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await makeAction(user.id, { tbd: dateAt(TODAY) });
+    await prisma.dayRecord.create({
+      data: { actionId: action.id, userId: user.id, dateKey: TODAY, crossedAt: new Date(), answer: "didntHappen" },
     });
-    expect(record.crossedAt).not.toBeNull(); // today's record is untouched
+    await setCrossed(prisma, ctx, action.id, "2026-12-02", false);
+    const records = await prisma.dayRecord.findMany({ where: { actionId: action.id } });
+    expect(records).toHaveLength(1);
   });
 
   it("uncrossing something never crossed is a no-op", async () => {
