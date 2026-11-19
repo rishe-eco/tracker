@@ -61,6 +61,12 @@ export async function clearDb() {
     prisma.reflectMoment.deleteMany(),
     prisma.reflectEntry.deleteMany(),
     prisma.reflectState.deleteMany(),
+    // Session rhythm: gaps hang off sessions; day records off actions (already
+    // cleared above) and off the user directly; state stands alone.
+    prisma.rhythmGap.deleteMany(),
+    prisma.dayRecord.deleteMany(),
+    prisma.rhythmSession.deleteMany(),
+    prisma.rhythmState.deleteMany(),
     prisma.user.deleteMany(),
   ]);
 }

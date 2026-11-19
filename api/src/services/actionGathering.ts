@@ -264,18 +264,44 @@ function getRoutineOccurrencesForDate(
   return blocks.map((startTimeOfDay) => ({ startTimeOfDay }));
 }
 
-/** Get dateKeys to gather: today, today+1, today+2. */
-export function getGatheringDateKeys(todayDateKey: string): string[] {
-  return [
-    todayDateKey,
-    addDaysToDateKey(todayDateKey, 1),
-    addDaysToDateKey(todayDateKey, 2),
-  ];
+/** The later of two dateKeys (string comparison sorts "YYYY-MM-DD" correctly). */
+function laterKey(a: string, b: string): string {
+  return a > b ? a : b;
+}
+
+/** The earlier of two dateKeys. */
+function earlierKey(a: string, b: string): string {
+  return a < b ? a : b;
+}
+
+/**
+ * Gathering's horizon (spec §2.2 #7, build plan AC-48): today through the
+ * later of today+2 and the day before the next session's due date
+ * (`endDateKey`), capped at today+7. With no due date yet (`endDateKey` null
+ * or undefined), the horizon stays today+2 — the original three-day window.
+ */
+export function getGatheringDateKeys(todayDateKey: string, endDateKey?: string | null): string[] {
+  const plusTwo = addDaysToDateKey(todayDateKey, 2);
+  const cap = addDaysToDateKey(todayDateKey, 7);
+  const lastKey = earlierKey(cap, endDateKey ? laterKey(plusTwo, endDateKey) : plusTwo);
+
+  const keys: string[] = [];
+  let key = todayDateKey;
+  while (key <= lastKey) {
+    keys.push(key);
+    key = addDaysToDateKey(key, 1);
+  }
+  return keys;
 }
 
 export type ActionGatheringOptions = {
-  /** Current local date "YYYY-MM-DD" (used to compute today, today+1, today+2). */
+  /** Current local date "YYYY-MM-DD" (used to compute the gathering horizon). */
   todayDateKey: string;
+  /**
+   * The day before the next session's due date, if one is known (AC-48). Null
+   * or omitted leaves the horizon at today+2.
+   */
+  endDateKey?: string | null;
   /**
    * If true, skip dates whose gathering already ran — unless an interval or
    * routine has changed since. See the note in `runActionGathering`.
@@ -287,8 +313,15 @@ export type ActionGatheringOptions = {
  * Identity of a gathered action: one per source, per date, per time block.
  * Used to dedupe against rows already in the database and against duplicate
  * time blocks within a single run.
+ *
+ * This is the FALLBACK formula for a row with no stored `gatherKey` (legacy
+ * data, AC-6 — no backfill). A row's own `gatherKey` is this same formula
+ * frozen at create time, so it still identifies the row after a move or a
+ * retime changes `forDate`/`startTimeOfDay` away from it (PD-3, D-2). Dedup
+ * always reads `gatherKey ?? gatheredActionKey(row)` — never this function
+ * alone — so a moved occurrence is never recreated on its old day and time.
  */
-function gatheredActionKey(action: {
+export function gatheredActionKey(action: {
   forDate: Date | null;
   sourceType: string | null;
   sourceId: string | null;
@@ -353,8 +386,8 @@ async function runActionGatheringInner(
   userId: string,
   options: ActionGatheringOptions
 ): Promise<{ dateKeysProcessed: string[]; actionsCreated: number }> {
-  const { todayDateKey, skipCompletedDates = true } = options;
-  const dateKeys = getGatheringDateKeys(todayDateKey);
+  const { todayDateKey, endDateKey = null, skipCompletedDates = true } = options;
+  const dateKeys = getGatheringDateKeys(todayDateKey, endDateKey);
   let actionsCreated = 0;
   const dateKeysProcessed: string[] = [];
 
@@ -379,9 +412,6 @@ async function runActionGatheringInner(
     null
   );
 
-  // Both prefetched for the whole window rather than per date.
-  const forDates = dateKeys.map(dateKeyToDate);
-
   const dayStates = await prisma.dayState.findMany({
     where: { userId, dateKey: { in: dateKeys } },
     select: { dateKey: true, actionGatheringCompletedAt: true },
@@ -390,12 +420,22 @@ async function runActionGatheringInner(
     dayStates.map((d) => [d.dateKey, d.actionGatheringCompletedAt])
   );
 
+  // PD-3 / D-2: a gathered row that has been moved or retimed since it was
+  // created no longer sits at the (forDate, startTimeOfDay) it was gathered
+  // for, so limiting this read to `forDate: { in: forDates }` would miss it
+  // and recreate it on its original day. Reading every gathered row for this
+  // user's own templates — regardless of its current forDate — is what lets
+  // the row's frozen `gatherKey` still dedupe it.
   const existingActions = await prisma.action.findMany({
-    where: { userId, forDate: { in: forDates }, isGathered: true },
-    select: { forDate: true, sourceType: true, sourceId: true, startTimeOfDay: true },
+    where: {
+      userId,
+      isGathered: true,
+      sourceId: { in: [...intervals.map((i) => i.id), ...routines.map((r) => r.id)] },
+    },
+    select: { forDate: true, sourceType: true, sourceId: true, startTimeOfDay: true, gatherKey: true },
   });
   // Grows as we go, so duplicate time blocks within one run dedupe too.
-  const seen = new Set(existingActions.map(gatheredActionKey));
+  const seen = new Set(existingActions.map((a) => a.gatherKey ?? gatheredActionKey(a)));
 
   for (const dateKey of dateKeys) {
     if (skipCompletedDates) {
@@ -412,7 +452,14 @@ async function runActionGatheringInner(
     const toCreate: Prisma.ActionUncheckedCreateInput[] = [];
 
     const collect = (
-      template: { id: string; title: string; estimatedTimeMinutes: number | null; tags: { id: string }[] },
+      template: {
+        id: string;
+        title: string;
+        estimatedTimeMinutes: number | null;
+        tags: { id: string }[];
+        reviewSetting: string;
+        sortOrder: number | null;
+      },
       sourceType: "interval" | "routine",
       occurrences: { startTimeOfDay: string }[]
     ) => {
@@ -430,6 +477,11 @@ async function runActionGatheringInner(
         // live link — retagging the template only affects future gathers).
         // Tags are deliberately not part of gatheredActionKey's identity, so
         // re-running gathering stays safe/idempotent regardless of tag state.
+        // Session rhythm (PD-3): `gatherKey` freezes this row's identity so a
+        // later move or retime can't make it look ungathered to a future run
+        // (D-2). `reviewSetting`/`sortOrder` copy from the source (§5 SR0's
+        // Logic); `firstDueKey` is set now because a gathered row is dated at
+        // creation — there is no earlier "undated" state to freeze (PD-7a).
         toCreate.push({
           userId,
           title: template.title,
@@ -440,6 +492,10 @@ async function runActionGatheringInner(
           sourceId: template.id,
           isGathered: true,
           priority: "P",
+          reviewSetting: template.reviewSetting as Prisma.ActionUncheckedCreateInput["reviewSetting"],
+          sortOrder: template.sortOrder,
+          firstDueKey: dateKey,
+          gatherKey: key,
           tags: { connect: template.tags.map((t) => ({ id: t.id })) },
         });
       }

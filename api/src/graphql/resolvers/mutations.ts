@@ -89,6 +89,9 @@ import {
   updateEntry as updateNoticingEntry,
 } from "../../services/noticing/session";
 import { completeNoticingFrame, updateFrameStep as updateNoticingFrame } from "../../services/noticing/state";
+import { freezeFirstDue, plannedDayData, plannedDayKey } from "../../services/rhythm/days";
+import { orderDay as orderDayService } from "../../services/rhythm/dayList";
+import { ensureRhythm as ensureRhythmService } from "../../services/rhythm/rhythmState";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -127,46 +130,59 @@ mutations.addAction = requireAuth(async (_, { title, tbd, projectId, priority, e
     ensureOwned(project, ctx);
     projectTagIds = project!.tags.map((t: { id: string }) => t.id);
   }
-  const hasDueDate = Boolean(tbd);
-  const est = validateEstimatedMinutes(estimatedTimeMinutes, hasDueDate, "Action");
+  // Session rhythm AC-26: a dated action no longer requires an estimate —
+  // `required` is always false here now; the 0–1440 range check still applies.
+  const est = validateEstimatedMinutes(estimatedTimeMinutes, false, "Action");
+  const newTbd = tbd ? new Date(tbd) : null;
   return ctx.prisma.action.create({
     data: {
       title,
-      tbd: tbd ? new Date(tbd) : undefined,
+      tbd: newTbd ?? undefined,
       projectId,
       priority: priority ?? "P",
       estimatedTimeMinutes: est,
       startTimeOfDay: startTimeOfDay ?? undefined,
       userId: ctx.user.id,
+      // AC-54: the day it is FIRST due, set now because a brand-new action has
+      // no earlier date to freeze (PD-7a).
+      firstDueKey: plannedDayKey({ isGathered: false, tbd: newTbd, forDate: null }),
       tags: { connect: projectTagIds.map((id) => ({ id })) },
     },
     include: { tags: true },
   });
 });
-mutations.updateAction = requireAuth(async (_, { id, title, tbd, done, priority, estimatedTimeMinutes, startTimeOfDay, actionFate, projectId }: any, ctx) => {
+mutations.updateAction = requireAuth(async (_, { id, title, tbd, done: _done, priority, estimatedTimeMinutes, startTimeOfDay, actionFate, projectId }: any, ctx) => {
   const existing = await ctx.prisma.action.findUnique({ where: { id } });
   ensureOwned(existing, ctx);
   if (projectId != null) {
     const project = await ctx.prisma.project.findUnique({ where: { id: projectId } });
     ensureOwned(project, ctx);
   }
-  const effectiveTbd = tbd !== undefined ? (tbd ? new Date(tbd) : null) : existing!.tbd;
-  const hasDueDate = Boolean(effectiveTbd);
+  // Session rhythm AC-26: `estimatedTimeMinutes` is never required, dated or not.
   const est =
     estimatedTimeMinutes !== undefined
-      ? validateEstimatedMinutes(estimatedTimeMinutes, hasDueDate, "Action")
+      ? validateEstimatedMinutes(estimatedTimeMinutes, false, "Action")
       : undefined;
+  // PD-7a / AC-54: freeze BEFORE applying the new tbd — existing!.tbd is still
+  // the pre-change value here. `done` (the 5th destructured arg, aliased and
+  // unused below) is accepted and ignored — PD-6: removing the SDL argument
+  // would break every tab open across the deploy on its next edit; only
+  // `toggleAction` still flips `done` (D-3).
+  const frozenFirstDueKey = freezeFirstDue(existing!);
+  const effectiveTbd = tbd !== undefined ? (tbd ? new Date(tbd) : null) : existing!.tbd;
   return ctx.prisma.action.update({
     where: { id },
     data: {
       ...(title !== undefined && { title }),
       ...(tbd !== undefined && { tbd: tbd ? new Date(tbd) : null }),
-      ...(done !== undefined && { done }),
       ...(priority !== undefined && { priority }),
       ...(est !== undefined && { estimatedTimeMinutes: est }),
       ...(startTimeOfDay !== undefined && { startTimeOfDay: startTimeOfDay || null }),
       ...(actionFate !== undefined && { actionFate: actionFate ?? null }),
       ...(projectId !== undefined && { projectId: projectId ?? null }),
+      ...(tbd !== undefined && {
+        firstDueKey: frozenFirstDueKey ?? plannedDayKey({ ...existing!, tbd: effectiveTbd }),
+      }),
     },
   });
 });
@@ -205,14 +221,17 @@ mutations.addProject = requireAuth(
         actions: {
           create:
             actions?.map((a: any) => {
-              const hasDueDate = Boolean(a.tbd);
-              const est = validateEstimatedMinutes(a.estimatedTimeMinutes, hasDueDate, "Action");
+              // Session rhythm AC-26: never required, dated or not.
+              const est = validateEstimatedMinutes(a.estimatedTimeMinutes, false, "Action");
+              const actionTbd = a.tbd ? new Date(a.tbd) : null;
               return {
                 title: a.title,
-                tbd: a.tbd ? new Date(a.tbd) : undefined,
+                tbd: actionTbd ?? undefined,
                 priority: a.priority ?? "P",
                 estimatedTimeMinutes: est,
                 userId: ctx.user.id,
+                // AC-54: set now — a brand-new action has no earlier date to freeze.
+                firstDueKey: plannedDayKey({ isGathered: false, tbd: actionTbd, forDate: null }),
               };
             }) ?? [],
         },
@@ -916,6 +935,15 @@ mutations.toggleAction = requireAuth(async (_, { id }: any, ctx) => {
   });
 });
 
+// ---- Session rhythm (build plan §5 SR0) ----
+mutations.orderDay = requireAuth(async (_: any, { dateKey, actionIds }: { dateKey: string; actionIds: string[] }, ctx: any) => {
+  await orderDayService(ctx.prisma, ctx, dateKey, actionIds);
+  return true;
+});
+mutations.ensureRhythm = requireAuth(async (_: any, { todayKey }: { todayKey: string }, ctx: any) => {
+  return ensureRhythmService(ctx.prisma, ctx.user.id, todayKey);
+});
+
 // ---- Auth ----
 mutations.register = async (_: any, { email, password }: any, ctx: any) => {
   const existing = await ctx.prisma.user.findUnique({ where: { email } });
@@ -936,15 +964,23 @@ mutations.login = async (_: any, { email, password }: any, ctx: any) => {
   return { token, user };
 };
 
-mutations.runActionGathering = requireAuth(async (_: any, { todayDate }: { todayDate: string }, ctx: any) => {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(todayDate)) {
-    throw new Error("todayDate must be YYYY-MM-DD");
+mutations.runActionGathering = requireAuth(
+  async (_: any, { todayDate, endDate }: { todayDate: string; endDate?: string | null }, ctx: any) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(todayDate)) {
+      throw new Error("todayDate must be YYYY-MM-DD");
+    }
+    if (endDate != null && !/^\d{4}-\d{2}-\d{2}$/.test(endDate)) {
+      throw new Error("endDate must be YYYY-MM-DD");
+    }
+    return runActionGathering(ctx.prisma, ctx.user.id, {
+      todayDateKey: todayDate,
+      // Session rhythm AC-48: the day before the next session's due date, once
+      // one is known — widens the horizon past the default today+2 (§2.2 #7).
+      endDateKey: endDate ?? null,
+      skipCompletedDates: true,
+    });
   }
-  return runActionGathering(ctx.prisma, ctx.user.id, {
-    todayDateKey: todayDate,
-    skipCompletedDates: true,
-  });
-});
+);
 
 // ---- Pre-day / After-day ----
 function validateDateKey(dateKey: string, label: string) {
@@ -968,12 +1004,14 @@ mutations.postponeAction = requireAuth(async (_: any, { id, newDate }: any, ctx:
   validateDateKey(newDate, "newDate");
   const existing = await ctx.prisma.action.findUnique({ where: { id } });
   ensureOwned(existing, ctx);
-  const forDate = new Date(newDate + "T00:00:00.000Z");
+  // PD-7a / AC-54: freeze BEFORE the move below overwrites the day it reads.
+  const frozenFirstDueKey = freezeFirstDue(existing!);
   return ctx.prisma.action.update({
     where: { id },
     data: {
-      ...(existing!.isGathered ? { forDate } : { tbd: forDate }),
+      ...plannedDayData(existing!, newDate),
       actionFate: null,
+      firstDueKey: frozenFirstDueKey ?? newDate,
       // Clear assigned time so gathered actions re-enter the time-assignment flow on the new date
       ...(existing!.isGathered ? { startTimeOfDay: null } : {}),
     },

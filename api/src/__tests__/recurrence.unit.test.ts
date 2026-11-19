@@ -29,7 +29,11 @@ function makeInterval(overrides: Partial<{
 }
 
 describe("getGatheringDateKeys", () => {
-  it("returns today, today+1, today+2", () => {
+  // Session rhythm build plan §5 SR0 / spec §2.2 #7 / AC-48: the horizon is
+  // today through the later of today+2 and the day before the next session's
+  // due date, capped at today+7. With no due date yet it stays today+2 — the
+  // three-day window these first two cases pin.
+  it("with no due date, returns today, today+1, today+2", () => {
     expect(getGatheringDateKeys("2025-01-06")).toEqual([
       "2025-01-06",
       "2025-01-07",
@@ -42,6 +46,38 @@ describe("getGatheringDateKeys", () => {
       "2025-01-31",
       "2025-02-01",
       "2025-02-02",
+    ]);
+  });
+
+  it("widens to the due date when it is past today+2 (due +5)", () => {
+    expect(getGatheringDateKeys("2025-01-06", "2025-01-11")).toEqual([
+      "2025-01-06",
+      "2025-01-07",
+      "2025-01-08",
+      "2025-01-09",
+      "2025-01-10",
+      "2025-01-11",
+    ]);
+  });
+
+  it("caps at today+7 even when the due date is further out (due +9)", () => {
+    expect(getGatheringDateKeys("2025-01-06", "2025-01-15")).toEqual([
+      "2025-01-06",
+      "2025-01-07",
+      "2025-01-08",
+      "2025-01-09",
+      "2025-01-10",
+      "2025-01-11",
+      "2025-01-12",
+      "2025-01-13",
+    ]);
+  });
+
+  it("stays at today+2 when the due date is nearer than that", () => {
+    expect(getGatheringDateKeys("2025-01-06", "2025-01-07")).toEqual([
+      "2025-01-06",
+      "2025-01-07",
+      "2025-01-08",
     ]);
   });
 });

@@ -2524,5 +2524,11 @@
       "action": "That didn't go through. Try again.",
       "delete": "Couldn't delete it. Try again."
     }
+  },
+  "rhythm": {
+    "staleBuild": {
+      "message": "Tracker was updated.",
+      "reload": "Reload"
+    }
   }
 }

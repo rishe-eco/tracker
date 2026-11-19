@@ -20,6 +20,7 @@ import ResponsiveNavigation from "./layout/ResponsiveNavigation";
 import { getSidebarItems, getBottomBarItems } from "./layout/navigationItems";
 import { isInternalPage } from "./layout/pathUtils";
 import { useAuth } from "./components/auth/AuthContext";
+import StaleBuildNotice from "./components/rhythm/StaleBuildNotice";
 
 export function ProtectedAppLayout() {
   const { t } = useTranslation();
@@ -94,6 +95,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
+        <StaleBuildNotice />
         {children}
         <ScrollRestoration />
         <Scripts />

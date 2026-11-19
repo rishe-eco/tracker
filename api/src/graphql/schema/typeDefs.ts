@@ -90,6 +90,32 @@ export const typeDefs = gql`
     standalone: [Action!]!
   }
 
+  # ── Session rhythm (build plan 07-build-plan.md §5 SR0) ──
+  "One row of dayList: the action, whether it is crossed out, and whether it overlaps another row (D-4: estimate-less rows are never checked)."
+  type DayListItem {
+    action: Action!
+    crossed: Boolean!
+    overlaps: Boolean!
+  }
+
+  "The session line's five forms (spec §4.1)."
+  enum RhythmStatusState {
+    first
+    next
+    dueToday
+    wasDue
+    inProgress
+  }
+
+  "rhythmStatus's answer: the session line's state plus the dates it needs. No screen reads this yet (SR2 is first)."
+  type RhythmStatus {
+    state: RhythmStatusState!
+    switchDateKey: String!
+    spacingDays: Int!
+    nextDueKey: String
+    inProgressSessionId: ID
+  }
+
   type Project {
     id: ID!
     title: String!
@@ -2392,6 +2418,12 @@ export const typeDefs = gql`
     preDayStatus(date: String!): PreDayStatus!
     "Not-done actions for date, grouped for After-day wizard (non-linked gathered, linked gathered, standalone)."
     notDoneActionsForDate(date: String!): NotDoneActionsForDate!
+
+    "Session rhythm: dateKey's actions with no fate, ordered per spec §2.2 #8, each with crossed/overlaps."
+    dayList(dateKey: String!): [DayListItem!]!
+    "Session rhythm: the session line's state and dates for todayKey."
+    rhythmStatus(todayKey: String!): RhythmStatus!
+
     me: User
     notes(entityType: String!, entityId: ID!): [Note!]!
     onboardingProgress: OnboardingProgress
@@ -2643,8 +2675,13 @@ export const typeDefs = gql`
 
     toggleAction(id: ID!): Action!
 
-    "Run action gathering for today, today+1, today+2 (skips dates already gathered). todayDate = local date YYYY-MM-DD."
-    runActionGathering(todayDate: String!): RunActionGatheringResult!
+    "Run action gathering for today through the gathering horizon (skips dates already gathered). todayDate = local date YYYY-MM-DD; endDate (session rhythm, AC-48) widens the horizon to the day before the next session's due date."
+    runActionGathering(todayDate: String!, endDate: String): RunActionGatheringResult!
+
+    "Session rhythm: sets the person's drag order for one day's group (one start time, or Any time); also writes a gathered row's source (§2.2 #8)."
+    orderDay(dateKey: String!, actionIds: [ID!]!): Boolean!
+    "Session rhythm: creates this user's rhythm state on first call, and is a no-op after (never moves the switch date). Returns the status either way."
+    ensureRhythm(todayKey: String!): RhythmStatus!
 
     "Set action start time (Pre-day wizard)."
     setActionStartTime(id: ID!, startTimeOfDay: String!): Action!
