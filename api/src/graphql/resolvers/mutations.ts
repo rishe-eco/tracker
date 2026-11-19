@@ -1009,8 +1009,8 @@ mutations.completeLookAhead = requireAuth(async (_: any, { sessionId, todayKey }
 mutations.setWhenWhere = requireAuth(async (_: any, { sessionId, whenTime, place }: any, ctx: any) =>
   setWhenWhereService(ctx.prisma, ctx, sessionId, whenTime ?? null, place ?? null)
 );
-mutations.finishSession = requireAuth(async (_: any, { sessionId }: any, ctx: any) =>
-  finishSessionService(ctx.prisma, ctx, sessionId)
+mutations.finishSession = requireAuth(async (_: any, { sessionId, todayKey }: any, ctx: any) =>
+  finishSessionService(ctx.prisma, ctx, sessionId, todayKey)
 );
 // Quick capture (SR3): a standalone "ask me" action from the top bar's Add
 // control. `todayKey` is the client's day at save, not at open.

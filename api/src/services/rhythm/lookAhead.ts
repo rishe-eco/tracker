@@ -361,16 +361,25 @@ export async function setWhenWhere(
  * writes the state's next due date. The state's spacing follows only when the
  * session's date to the next date is 2 to 7 days (a session continued days
  * later can be further out: then it is unchanged).
+ *
+ * The next date is the one the view shows on `todayKey`: a date stored by
+ * `completeLookAhead` on an earlier day and left under today + 2 by a continue
+ * (J4.11) reads as the pre-fill, so Finish never writes a due date in the past
+ * (found at verify SR5).
  */
-export async function finishSession(prisma: PrismaClient, ctx: Ctx, sessionId: string): Promise<boolean> {
+export async function finishSession(prisma: PrismaClient, ctx: Ctx, sessionId: string, todayKey: string): Promise<boolean> {
+  assertDateKey(todayKey);
   return writeSession(prisma, ctx, sessionId, async (tx, session) => {
     requireLookAheadOpen(session);
-    if (session.lookAheadDoneAt == null || session.nextDateKey == null) throw new Error("That step isn't open yet.");
-    const spacing = daysBetween(session.dateKey, session.nextDateKey);
+    if (session.lookAheadDoneAt == null) throw new Error("That step isn't open yet.");
+    refuseBeforeSessionDay(session, todayKey);
+    const state = await tx.rhythmState.findUnique({ where: { userId: ctx.user.id } });
+    const nextDateKey = effectiveNext(session, state, todayKey);
+    const spacing = daysBetween(session.dateKey, nextDateKey);
     const keepsSpacing = spacing >= MIN_SPACING && spacing <= MAX_SPACING;
     await tx.rhythmSession.update({
       where: { id: sessionId },
-      data: { completedAt: new Date(), openForUserId: null },
+      data: { nextDateKey, completedAt: new Date(), openForUserId: null },
     });
     await tx.rhythmState.upsert({
       where: { userId: ctx.user.id },
@@ -378,9 +387,9 @@ export async function finishSession(prisma: PrismaClient, ctx: Ctx, sessionId: s
         userId: ctx.user.id,
         switchDateKey: session.dateKey,
         spacingDays: keepsSpacing ? spacing : DEFAULT_SPACING_DAYS,
-        nextDueKey: session.nextDateKey,
+        nextDueKey: nextDateKey,
       },
-      update: { nextDueKey: session.nextDateKey, ...(keepsSpacing && { spacingDays: spacing }) },
+      update: { nextDueKey: nextDateKey, ...(keepsSpacing && { spacingDays: spacing }) },
     });
     return true;
   });

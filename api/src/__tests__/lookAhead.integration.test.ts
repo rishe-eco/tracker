@@ -14,6 +14,7 @@ import {
 } from "../services/rhythm/lookAhead";
 import { orderDay } from "../services/rhythm/dayList";
 import { runActionGathering } from "../services/actionGathering";
+import { rhythmStatus } from "../services/rhythm/rhythmState";
 import { queryResolvers } from "../graphql/resolvers/query";
 import { mutationResolvers } from "../graphql/resolvers/mutations";
 
@@ -456,9 +457,9 @@ describe("Finish (AC-46, AC-56)", () => {
   it("is refused until the look-back and the look-ahead are done", async () => {
     const { ctx } = await setup();
     const s = await startSession(prisma, ctx, d(0));
-    await expect(finishSession(prisma, ctx, s.id)).rejects.toThrow(NOT_OPEN);
+    await expect(finishSession(prisma, ctx, s.id, d(0))).rejects.toThrow(NOT_OPEN);
     await completeLookBack(prisma, ctx, s.id);
-    await expect(finishSession(prisma, ctx, s.id)).rejects.toThrow(NOT_OPEN);
+    await expect(finishSession(prisma, ctx, s.id, d(0))).rejects.toThrow(NOT_OPEN);
     expect((await reloadSession(s.id)).completedAt).toBeNull();
   });
 
@@ -467,7 +468,7 @@ describe("Finish (AC-46, AC-56)", () => {
     const s = await lookAheadOpen(ctx);
     await setNextDate(prisma, ctx, s.id, d(0), d(5));
     await completeLookAhead(prisma, ctx, s.id, d(0));
-    await finishSession(prisma, ctx, s.id);
+    await finishSession(prisma, ctx, s.id, d(0));
 
     const row = await reloadSession(s.id);
     expect(row.completedAt).not.toBeNull();
@@ -477,7 +478,7 @@ describe("Finish (AC-46, AC-56)", () => {
     expect(state.nextDueKey).toBe(d(5));
     expect(state.spacingDays).toBe(5);
 
-    await expect(finishSession(prisma, ctx, s.id)).rejects.toThrow(FINISHED);
+    await expect(finishSession(prisma, ctx, s.id, d(0))).rejects.toThrow(FINISHED);
     await expect(setNextDate(prisma, ctx, s.id, d(0), d(4))).rejects.toThrow(FINISHED);
     await expect(planItem(prisma, ctx, { sessionId: s.id, actionId: "x", dateKey: null, todayKey: d(0) })).rejects.toThrow(FINISHED);
     // The slot is free for the next session.
@@ -489,7 +490,7 @@ describe("Finish (AC-46, AC-56)", () => {
     const { user, ctx } = await setup(d(0), 2);
     const s = await lookAheadOpen(ctx);
     await completeLookAhead(prisma, ctx, s.id, d(0));
-    await finishSession(prisma, ctx, s.id);
+    await finishSession(prisma, ctx, s.id, d(0));
     const state = await prisma.rhythmState.findUniqueOrThrow({ where: { userId: user.id } });
     expect(state.nextDueKey).toBe(d(2));
     expect(state.spacingDays).toBe(2);
@@ -501,10 +502,25 @@ describe("Finish (AC-46, AC-56)", () => {
     await startSession(prisma, ctx, d(10));
     await setNextDate(prisma, ctx, s.id, d(10), d(14));
     await completeLookAhead(prisma, ctx, s.id, d(10));
-    await finishSession(prisma, ctx, s.id);
+    await finishSession(prisma, ctx, s.id, d(10));
     const state = await prisma.rhythmState.findUniqueOrThrow({ where: { userId: user.id } });
     expect(state.nextDueKey).toBe(d(14));
     expect(state.spacingDays).toBe(3);
+  });
+
+  it("finished on a later day than the look-ahead was completed, a stale next date is replaced, never written past (J4.11; verify SR5)", async () => {
+    const { user, ctx } = await setup(d(0), 3);
+    const s = await lookAheadOpen(ctx, d(0));
+    await completeLookAhead(prisma, ctx, s.id, d(0)); // stores d(3)
+    await startSession(prisma, ctx, d(5)); // continued at the last step
+    expect((await rhythmLookAhead(prisma, ctx, s.id, d(5))).nextDateKey).toBe(d(8));
+    await expect(finishSession(prisma, ctx, s.id, d(-1))).rejects.toThrow("A session can't continue before the day it started.");
+    await finishSession(prisma, ctx, s.id, d(5));
+    const state = await prisma.rhythmState.findUniqueOrThrow({ where: { userId: user.id } });
+    expect(state.nextDueKey).toBe(d(8));
+    expect(state.spacingDays).toBe(3);
+    expect((await reloadSession(s.id)).nextDateKey).toBe(d(8));
+    expect((await rhythmStatus(prisma, user.id, d(5))).state).toBe("next");
   });
 });
 
@@ -523,7 +539,7 @@ describe("the look-ahead waits for the look-back", () => {
     await expect(removeItem(prisma, ctx, s.id, a.id, true)).rejects.toThrow(NOT_OPEN);
     await expect(completeLookAhead(prisma, ctx, s.id, d(0))).rejects.toThrow(NOT_OPEN);
     await expect(setWhenWhere(prisma, ctx, s.id, null, null)).rejects.toThrow(NOT_OPEN);
-    await expect(finishSession(prisma, ctx, s.id)).rejects.toThrow(NOT_OPEN);
+    await expect(finishSession(prisma, ctx, s.id, d(0))).rejects.toThrow(NOT_OPEN);
 
     const after = JSON.stringify({ s: await prisma.rhythmSession.findMany(), a: await prisma.action.findMany(), st: await prisma.rhythmState.findMany() });
     expect(after).toBe(before);
@@ -557,7 +573,7 @@ describe("a second account is refused, and nothing is written (J5.7, AC-63)", ()
     await expect(removeItem(prisma, bad, s.id, mine.id, true)).rejects.toThrow("Not found");
     await expect(completeLookAhead(prisma, bad, s.id, d(0))).rejects.toThrow("Not found");
     await expect(setWhenWhere(prisma, bad, s.id, "10:00", "Mine")).rejects.toThrow("Not found");
-    await expect(finishSession(prisma, bad, s.id)).rejects.toThrow("Not found");
+    await expect(finishSession(prisma, bad, s.id, d(0))).rejects.toThrow("Not found");
 
     // The intruder's own session, with G's action.
     const own = await lookAheadOpen(bad, d(0));

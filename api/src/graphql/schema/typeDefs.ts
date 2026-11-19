@@ -2809,8 +2809,8 @@ export const typeDefs = gql`
     completeLookAhead(sessionId: ID!, todayKey: String!): Boolean!
     "Session rhythm (SR5): an optional HH:mm time and an optional place of at most 80 characters (AC-46)."
     setWhenWhere(sessionId: ID!, whenTime: String, place: String): Boolean!
-    "Session rhythm (SR5): Finish. Completes the session and writes the next due date."
-    finishSession(sessionId: ID!): Boolean!
+    "Session rhythm (SR5): Finish. Completes the session and writes the next due date, the one the look-ahead shows on todayKey."
+    finishSession(sessionId: ID!, todayKey: String!): Boolean!
 
     "Set action start time (Pre-day wizard)."
     setActionStartTime(id: ID!, startTimeOfDay: String!): Action!
