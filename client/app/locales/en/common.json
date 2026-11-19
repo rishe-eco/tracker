@@ -407,28 +407,15 @@
   },
   "today": {
     "title": "Today",
-    "organize": "Organize",
-    "review": "Review",
-    "skillsDue_one": "{{count}} skill item due",
-    "skillsDue_other": "{{count}} skill items due",
-    "gatheringActions": "We're gathering your actions for today, please wait.",
-    "linkedActions": "Linked Actions",
-    "standaloneActions": "Standalone Actions",
-    "noLinkedActions": "No linked actions for today.",
-    "noStandaloneActions": "No standalone actions for today.",
-    "addActionPlaceholder": "Add a new action (title)",
+    "skillsDuePlain": "Skill practice is due",
     "addActionForToday": "Add a new action for today",
     "date": "Date",
-    "estimatedTimeMin": "Estimated time (min)",
     "timeToDo": "Time to do",
     "addActionTitle": "Action title",
     "addActionEst": "Est (min)",
     "addActionStart": "Start",
     "add": "Add",
     "fromProject": "from {{title}}",
-    "goodMorning": "Good morning",
-    "start": "Start",
-    "afterDay": "After Day",
     "journalQuickAdd": "Journal",
     "journalPlaceholder": "Quick journal entry...",
     "selectJournal": "Select journal"
@@ -898,13 +885,11 @@
       "archived": "PassedArchived — No longer relevant. Auto-applied to unlinked interval/routine actions."
     },
     "dayState": {
-      "title": "DayState Lifecycle",
-      "intro": "The system tracks each calendar day through four states:",
-      "state1": "Not started — No ceremony run yet.",
-      "state2": "Gathering complete — Intervals and routines have been converted to actions for today.",
-      "state3": "Pre-day complete — All actions have start times; you've begun the day.",
-      "state4": "After-day complete — All incomplete actions have been dispositioned.",
-      "closing": "Days that are fully complete show as closed. Incomplete days stay open until After-day is run, which is why the system prompts you to close yesterday before opening today."
+      "title": "Today and the session",
+      "intro": "There's no ritual to finish before Today opens. Two things replace it:",
+      "state1": "Crossing something out marks it handled for today. It isn't done yet — your next session is what decides that.",
+      "state2": "Every few days, a session looks back on what happened since the last one and plans the days ahead.",
+      "closing": "Nothing closes a day on its own. The session, held every few days, is what catches everything up."
     }
   },
   "hints": {
@@ -993,28 +978,12 @@
     },
     "modules": {
       "today": {
-        "step1Title": "Your Daily View",
-        "step1Body": "Today shows every action scheduled for today — whether it came from a goal, an interval, or was added manually. Before you can see it fully, the Pre-day ritual must be completed to assign start times and resolve any conflicts.",
-        "step2Title": "Linked vs Standalone",
-        "step2Body": "Actions that come from goals or intervals appear in the Linked section — they're part of something larger. Actions you add directly from this page appear in Standalone. The split keeps structured work and quick tasks visually separate.",
-        "step3Title": "Adding a Quick Task",
-        "step3Body": "Type in the input at the top of Standalone to add a task on the fly. Once you start typing, fields for date, estimated time, and start time appear. Hit Enter or the plus button to add it. That's it."
-      },
-      "pre-day": {
-        "step1Title": "The Pre-day Ritual",
-        "step1Body": "Pre-day is the planning gate that runs before your Today view opens. You review the actions gathered for today, assign start times to each one, and make sure your schedule holds together. Skipping it means Today remains locked.",
-        "step2Title": "Time Assignment",
-        "step2Body": "Each action needs a start time before the day can begin. Untimed actions — those without an assigned time — block the ritual from completing. Work through them in order, or defer any you're not ready to schedule.",
-        "step3Title": "Overlap Detection",
-        "step3Body": "If two actions are scheduled at the same time, Tracker flags the conflict. You'll see a warning on the overlapping action. Resolve it by adjusting the start time or estimated duration before proceeding."
-      },
-      "after-day": {
-        "step1Title": "Closing the Day",
-        "step1Body": "After-day is the reflection ritual. At the end of each day, you review every action that wasn't marked done and decide what happens to it. This is how Tracker stays clean — nothing carries forward silently.",
-        "step2Title": "Action Fates",
-        "step2Body": "For each unfinished action you choose a fate: Done — it was completed after all. Postpone — reschedule it to a future date. Backlog — return it to the project backlog without a date. Outsource — it's someone else's now. Bucket list — a someday idea, not urgent. Archive — it's no longer relevant.",
-        "step3Title": "What Happens Next",
-        "step3Body": "Once you close the day, Tracker runs gathering for the next two days — pulling in actions from your active intervals and routines. Your tomorrow is already partially populated before you sleep."
+        "step1Title": "Your day",
+        "step1Body": "Today shows what's planned for today, soonest first, then Any time. The quiet line under the date says when your next session is — that's where the day gets looked back on and the days ahead get planned.",
+        "step2Title": "Crossing something out",
+        "step2Body": "Tap the square to mark something handled for today. It moves into \"Crossed out\" at the foot. Nothing is done yet — your next session decides that.",
+        "step3Title": "Reordering",
+        "step3Body": "Hold the handle and drag, or tap it for Move up and Move down. You can reorder within one start time, or within Any time — not across them."
       },
       "goals-list": {
         "step1Title": "Goals",
@@ -2539,6 +2508,30 @@
       "uncross": "Uncross {{title}}",
       "movedToast": "Moved to today and crossed out",
       "movesAtNextSession": "Moves at your next session"
+    },
+    "today": {
+      "session": {
+        "first": "Plan your next days",
+        "next": "Next session: {{date}}",
+        "dueToday": "Session due today",
+        "wasDue": "Session was due {{date}}",
+        "inProgress": "Session in progress",
+        "start": "Start",
+        "startNow": "Start now",
+        "continue": "Continue"
+      },
+      "empty": "Nothing on today.",
+      "loadError": "Today didn't load.",
+      "tryAgain": "Try again",
+      "anyTime": "Any time",
+      "justToKnow": "just to know",
+      "sourceRoutine": "routine",
+      "sourceInterval": "interval",
+      "overlapsLabel": "Overlaps",
+      "crossedOutFold": "Crossed out",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "orderHandle": "Reorder {{title}}"
     }
   }
 }

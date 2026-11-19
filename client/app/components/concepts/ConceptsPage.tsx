@@ -122,14 +122,12 @@ export default function ConceptsPage() {
           </div>
         </Section>
 
-        {/* DayState */}
+        {/* Today and the session (build plan §5 SR2: no more pre-day/after-day/locked) */}
         <Section id="daystate" title={t("concepts.dayState.title")}>
           <P>{t("concepts.dayState.intro")}</P>
           <div className="space-y-1 pl-1">
             <P>{t("concepts.dayState.state1")}</P>
             <P>{t("concepts.dayState.state2")}</P>
-            <P>{t("concepts.dayState.state3")}</P>
-            <P>{t("concepts.dayState.state4")}</P>
           </div>
           <P>{t("concepts.dayState.closing")}</P>
         </Section>
