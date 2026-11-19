@@ -152,7 +152,7 @@ describe("the session views carry no totals (§6.5, SR4 card decision 8)", () =>
   // A view field holding a count is how a screen would come to show one. The
   // look-back's types are read as text from the SDL; none may hold a number.
   const sdl = readFileSync(resolve(__dirname, "../graphql/schema/typeDefs.ts"), "utf8");
-  const VIEW_TYPES = ["RhythmSession", "RhythmSessionDay", "RhythmSessionItem", "RhythmGapBlock"];
+  const VIEW_TYPES = ["RhythmSession", "RhythmSessionDay", "RhythmSessionItem", "RhythmGapBlock", "RhythmLookAhead", "RhythmLookAheadDay"];
 
   it.each(VIEW_TYPES)("type %s declares no Int or Float field", (name) => {
     const match = sdl.match(new RegExp(`type ${name} \{([^}]*)\}`));

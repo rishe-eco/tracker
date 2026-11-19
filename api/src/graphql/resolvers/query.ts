@@ -7,6 +7,7 @@ import { intervalOccursOnDate } from "../../services/actionGathering";
 import { dayList } from "../../services/rhythm/dayList";
 import { rhythmStatus } from "../../services/rhythm/rhythmState";
 import { rhythmSession } from "../../services/rhythm/session";
+import { rhythmLookAhead } from "../../services/rhythm/lookAhead";
 import { attachCrossedPending } from "../../services/rhythm/crossing";
 import { getModules, getProgress } from "../../services/skills/evidenceSession";
 import { getClarityModules, getClarityProgress } from "../../services/skills/clarity/claritySession";
@@ -234,6 +235,7 @@ export const queryResolvers = {
   dayList: requireAuth((_, { dateKey }: any, ctx) => dayList(ctx.prisma, ctx.user.id, dateKey)),
   rhythmStatus: requireAuth((_, { todayKey }: any, ctx) => rhythmStatus(ctx.prisma, ctx.user.id, todayKey)),
   rhythmSession: requireAuth((_, { todayKey }: any, ctx) => rhythmSession(ctx.prisma, ctx.user.id, todayKey)),
+  rhythmLookAhead: requireAuth((_, { sessionId, todayKey }: any, ctx) => rhythmLookAhead(ctx.prisma, ctx, sessionId, todayKey)),
   me: requireAuth((_, __, ctx) =>
     ctx.prisma.user.findUnique({ where: { id: ctx.user.id } })
   ),

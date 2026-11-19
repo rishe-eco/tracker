@@ -16,18 +16,18 @@ import { dateKeyToDate } from "../focusPeriods";
 import { withUserLock } from "../userLock";
 import { addDays, assertDateKey, freezeFirstDue, plannedDayData, plannedDayKey } from "./days";
 
-type Db = Prisma.TransactionClient;
+export type Db = Prisma.TransactionClient;
 type Answer = "happened" | "partly" | "didntHappen" | "noLongerMatters";
 type FollowUp = "moved" | "setAside" | "letGo";
 type GapChoiceValue = "notTracked" | "fillIn";
 
-const DEFAULT_SPACING_DAYS = 3;
+export const DEFAULT_SPACING_DAYS = 3;
 /** The gap's stored list is capped here (D-17, §6.4). */
 const GAP_ITEMS_MAX = 200;
 
 const TX = { maxWait: 10_000, timeout: 10_000 } as const;
 
-type Ctx = { user: { id: string } };
+export type Ctx = { user: { id: string } };
 
 // ── view ──────────────────────────────────────────────────────────────────
 
@@ -259,7 +259,7 @@ export async function startSession(prisma: PrismaClient, ctx: Ctx, todayKey: str
 // ── shared write wrapper ──────────────────────────────────────────────────
 
 /** One transaction under the user's session lock, retried outside on a unique-key race. */
-async function writeSession<T>(
+export async function writeSession<T>(
   prisma: PrismaClient,
   ctx: Ctx,
   sessionId: string,
@@ -287,7 +287,7 @@ async function writeSession<T>(
  * continue on an earlier day, refused as `startSession` refuses it. Without it
  * a move could land on a day of the look-back and list the action twice.
  */
-function refuseBeforeSessionDay(session: RhythmSession, todayKey: string): void {
+export function refuseBeforeSessionDay(session: RhythmSession, todayKey: string): void {
   if (todayKey < session.dateKey) throw new Error("A session can't continue before the day it started.");
 }
 

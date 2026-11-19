@@ -102,6 +102,16 @@ import {
   setGapChoice as setGapChoiceService,
   startSession as startSessionService,
 } from "../../services/rhythm/session";
+import {
+  completeLookAhead as completeLookAheadService,
+  finishSession as finishSessionService,
+  letAllGo as letAllGoService,
+  markShown as markShownService,
+  planItem as planItemService,
+  removeItem as removeItemService,
+  setNextDate as setNextDateService,
+  setWhenWhere as setWhenWhereService,
+} from "../../services/rhythm/lookAhead";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -978,6 +988,29 @@ mutations.setDontAsk = requireAuth(
 );
 mutations.setGapChoice = requireAuth(async (_: any, { sessionId, choice }: any, ctx: any) =>
   setGapChoiceService(ctx.prisma, ctx, sessionId, choice ?? null)
+);
+// The look-ahead (SR5): thin wrappers; the rules are in services/rhythm/lookAhead.ts.
+mutations.setNextDate = requireAuth(async (_: any, { sessionId, todayKey, dateKey }: any, ctx: any) =>
+  setNextDateService(ctx.prisma, ctx, sessionId, todayKey, dateKey)
+);
+mutations.markShown = requireAuth(async (_: any, { sessionId, block }: any, ctx: any) =>
+  markShownService(ctx.prisma, ctx, sessionId, block)
+);
+mutations.letAllGo = requireAuth(async (_: any, { sessionId, block, actionIds, undo }: any, ctx: any) =>
+  letAllGoService(ctx.prisma, ctx, sessionId, block, actionIds, undo)
+);
+mutations.planItem = requireAuth(async (_: any, args: any, ctx: any) => planItemService(ctx.prisma, ctx, args));
+mutations.removeItem = requireAuth(async (_: any, { sessionId, actionId, removed }: any, ctx: any) =>
+  removeItemService(ctx.prisma, ctx, sessionId, actionId, removed)
+);
+mutations.completeLookAhead = requireAuth(async (_: any, { sessionId, todayKey }: any, ctx: any) =>
+  completeLookAheadService(ctx.prisma, ctx, sessionId, todayKey)
+);
+mutations.setWhenWhere = requireAuth(async (_: any, { sessionId, whenTime, place }: any, ctx: any) =>
+  setWhenWhereService(ctx.prisma, ctx, sessionId, whenTime ?? null, place ?? null)
+);
+mutations.finishSession = requireAuth(async (_: any, { sessionId }: any, ctx: any) =>
+  finishSessionService(ctx.prisma, ctx, sessionId)
 );
 // Quick capture (SR3): a standalone "ask me" action from the top bar's Add
 // control. `todayKey` is the client's day at save, not at open.

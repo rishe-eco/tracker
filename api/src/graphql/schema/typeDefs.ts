@@ -181,6 +181,30 @@ export const typeDefs = gql`
     days: [RhythmSessionDay!]!
   }
 
+  "Session rhythm (SR5): the look-ahead's two offered blocks."
+  enum LookAheadBlock {
+    fromBefore
+    fromGap
+  }
+
+  "One look-ahead day: its date and the actions on it, as Today lists them."
+  type RhythmLookAheadDay {
+    dateKey: String!
+    items: [DayListItem!]!
+  }
+
+  "The look-ahead (SR5): the next date, the days up to it, and the lists beside them. Each list is actions and nothing else: no counts (§6.5). fromBefore is null when the block is not on offer; fromGap when this session has no stored gap."
+  type RhythmLookAhead {
+    sessionId: ID!
+    nextDateKey: String!
+    days: [RhythmLookAheadDay!]!
+    noDate: [Action!]!
+    fromBefore: [Action!]
+    fromGap: [Action!]
+    whenTime: String
+    place: String
+  }
+
   type Project {
     id: ID!
     title: String!
@@ -2492,6 +2516,8 @@ export const typeDefs = gql`
     rhythmStatus(todayKey: String!): RhythmStatus!
     "Session rhythm (SR4): the open session, or null. Never creates one."
     rhythmSession(todayKey: String!): RhythmSession
+    "Session rhythm (SR5): the look-ahead. Reads only; refused until the look-back is finished."
+    rhythmLookAhead(sessionId: ID!, todayKey: String!): RhythmLookAhead!
 
     me: User
     notes(entityType: String!, entityId: ID!): [Note!]!
@@ -2769,6 +2795,22 @@ export const typeDefs = gql`
     setDontAsk(sessionId: ID!, actionId: ID!, on: Boolean!, todayKey: String!): Boolean!
     "Session rhythm (SR4): the gap block's choice (AC-50); null clears it."
     setGapChoice(sessionId: ID!, choice: GapChoice): Boolean!
+    "Session rhythm (SR5): the next session's date, today + 2 to today + 7 (AC-40); gathers to the day before it (AC-41)."
+    setNextDate(sessionId: ID!, todayKey: String!, dateKey: String!): Boolean!
+    "Session rhythm (SR5): the block was shown (PD-14). Idempotent."
+    markShown(sessionId: ID!, block: LookAheadBlock!): Boolean!
+    "Session rhythm (SR5): let the block's listed actions go (PassedArchived); undo puts back those that are PassedArchived."
+    letAllGo(sessionId: ID!, block: LookAheadBlock!, actionIds: [ID!]!, undo: Boolean!): Boolean!
+    "Session rhythm (SR5): places an action on a day (today or later) or on none; startTimeOfDay omitted leaves the time, null clears it."
+    planItem(sessionId: ID!, actionId: ID!, dateKey: String, startTimeOfDay: String, todayKey: String!): Boolean!
+    "Session rhythm (SR5): remove (PassedArchived) or its undo (AC-43)."
+    removeItem(sessionId: ID!, actionId: ID!, removed: Boolean!): Boolean!
+    "Session rhythm (SR5): ends the look-ahead step; stores the pre-filled next date if none was picked."
+    completeLookAhead(sessionId: ID!, todayKey: String!): Boolean!
+    "Session rhythm (SR5): an optional HH:mm time and an optional place of at most 80 characters (AC-46)."
+    setWhenWhere(sessionId: ID!, whenTime: String, place: String): Boolean!
+    "Session rhythm (SR5): Finish. Completes the session and writes the next due date."
+    finishSession(sessionId: ID!): Boolean!
 
     "Set action start time (Pre-day wizard)."
     setActionStartTime(id: ID!, startTimeOfDay: String!): Action!
