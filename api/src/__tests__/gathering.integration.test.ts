@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterAll } from "vitest";
+import { describe, it, expect, beforeEach, afterAll, vi } from "vitest";
 import { prisma, clearDb, createTestUser, makeCtx } from "../test/helpers";
 import { runActionGathering } from "../services/actionGathering";
 import { mutationResolvers } from "../graphql/resolvers/mutations";
@@ -254,6 +254,59 @@ describe("runActionGathering", () => {
     });
     expect(todaysActions).toHaveLength(1);
     expect(todaysActions[0].startTimeOfDay).toBe("14:30"); // the retime held; no duplicate at the old time
+  });
+
+  // SR9 item 4: the dedup read is bounded by the keys this run can generate,
+  // so a long-lived interval's old rows are not read on every Today open.
+  it("reads only the rows its run can duplicate: a long-lived daily interval's old rows stay unread, a moved row still dedupes", async () => {
+    const user = await createTestUser();
+    await makeActiveInterval(user.id);
+    // 32 gathered days (a window is at most 8 days): 06-10 .. 07-11, then a run a day later.
+    for (const [today, end] of [["2025-06-10", "2025-06-17"], ["2025-06-18", "2025-06-25"], ["2025-06-26", "2025-07-03"], ["2025-07-04", "2025-07-11"]]) {
+      await runActionGathering(prisma, user.id, { todayDateKey: today, endDateKey: end, skipCompletedDates: false });
+    }
+    const old = await prisma.action.count({ where: { userId: user.id, isGathered: true } });
+    expect(old).toBe(32);
+    // One of them moved far outside every window (D-2): TODAY -> 2025-09-01.
+    const moved = await prisma.action.findFirstOrThrow({
+      where: { userId: user.id, isGathered: true, forDate: new Date(TODAY + "T00:00:00.000Z") },
+    });
+    await prisma.action.update({ where: { id: moved.id }, data: { forDate: new Date("2025-09-01T00:00:00.000Z") } });
+
+    const spy = vi.spyOn(prisma.action, "findMany");
+    try {
+      // A later window, 07-12 .. 07-14: nothing there yet, and 32 rows behind it.
+      const later = await runActionGathering(prisma, user.id, { todayDateKey: "2025-07-12", skipCompletedDates: false });
+      expect(later.actionsCreated).toBe(3);
+      const read = spy.mock.calls.findIndex(([args]) => (args as any)?.where?.isGathered === true);
+      expect(read).toBeGreaterThanOrEqual(0);
+      const rows = (await spy.mock.results[read].value) as unknown[];
+      expect(rows).toHaveLength(0); // none of the 32 behind it
+      const keys = (spy.mock.calls[read][0] as any).where.OR[0].gatherKey.in as string[];
+      expect(keys).toHaveLength(3);
+      spy.mockClear();
+
+      // The moved row's key is TODAY's, outside this window, and must still dedupe in its own.
+      const again = await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+      expect(again.actionsCreated).toBe(0);
+    } finally {
+      spy.mockRestore();
+    }
+    const todays = await prisma.action.count({
+      where: { userId: user.id, isGathered: true, forDate: new Date(TODAY + "T00:00:00.000Z") },
+    });
+    expect(todays).toBe(0);
+  });
+
+  it("still reads legacy rows with no gatherKey, whatever their forDate", async () => {
+    const user = await createTestUser();
+    await makeActiveInterval(user.id);
+    await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+    // Pre-SR0 rows: no key. Their columns still say what they were gathered for.
+    await prisma.action.updateMany({ where: { userId: user.id, isGathered: true }, data: { gatherKey: null } });
+    const second = await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+    expect(second.actionsCreated).toBe(0);
+    expect(await prisma.action.count({ where: { userId: user.id, isGathered: true } })).toBe(3);
   });
 
   it("sets gatherKey and firstDueKey on every gathered row at create", async () => {

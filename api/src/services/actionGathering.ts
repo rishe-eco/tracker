@@ -423,14 +423,38 @@ async function runActionGatheringInner(
   // PD-3 / D-2: a gathered row that has been moved or retimed since it was
   // created no longer sits at the (forDate, startTimeOfDay) it was gathered
   // for, so limiting this read to `forDate: { in: forDates }` would miss it
-  // and recreate it on its original day. Reading every gathered row for this
-  // user's own templates — regardless of its current forDate — is what lets
-  // the row's frozen `gatherKey` still dedupe it.
+  // and recreate it on its original day. Its frozen `gatherKey` still dedupes
+  // it, so the read is bounded by key instead of by date: every key this run
+  // can generate (each date x template x time block, by the formula the
+  // create below uses), plus legacy rows with no `gatherKey` (gathered before
+  // SR0, a set that no longer grows), which are keyed from their columns. A
+  // row whose key this run can't generate can't be a duplicate of anything
+  // it creates, so leaving it unread changes no result (SR9 item 4).
+  const runKeys: string[] = [];
+  for (const dateKey of dateKeys) {
+    const forDate = dateKeyToDate(dateKey);
+    const keysFor = (
+      templateId: string,
+      sourceType: "interval" | "routine",
+      occurrences: { startTimeOfDay: string }[]
+    ) => {
+      for (const { startTimeOfDay } of occurrences) {
+        runKeys.push(gatheredActionKey({ forDate, sourceType, sourceId: templateId, startTimeOfDay }));
+      }
+    };
+    for (const interval of intervals) {
+      if (intervalOccursOnDate(interval, dateKey)) keysFor(interval.id, "interval", getIntervalOccurrencesForDate(interval));
+    }
+    for (const routine of routines) {
+      if (routineOccursOnDate(routine, dateKey)) keysFor(routine.id, "routine", getRoutineOccurrencesForDate(routine));
+    }
+  }
   const existingActions = await prisma.action.findMany({
     where: {
       userId,
       isGathered: true,
       sourceId: { in: [...intervals.map((i) => i.id), ...routines.map((r) => r.id)] },
+      OR: [{ gatherKey: { in: runKeys } }, { gatherKey: null }],
     },
     select: { forDate: true, sourceType: true, sourceId: true, startTimeOfDay: true, gatherKey: true },
   });
