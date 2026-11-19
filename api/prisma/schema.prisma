@@ -86,6 +86,20 @@ model Action {
   // independently editable; standalone actions start empty. See
   // time-themes.md §3.1.
   tags                 Tag[]
+  // Session rhythm (session-rhythm build plan §5 SR0, §6.3): whether the
+  // look-back asks about this action at all (copied onto each new gather from
+  // its source); the person's own drag order within a day, read by dayList and
+  // written by orderDay (§2.2 #8); the date it was FIRST due, set once and
+  // frozen on every later move (PD-7a, AC-54); the gathered occurrence's own
+  // stored identity, so moving or retiming it never recreates it (PD-3, D-2).
+  reviewSetting        ReviewSetting     @default(ask)
+  sortOrder            Int?
+  firstDueKey          String?
+  gatherKey            String?
+  dayRecords           DayRecord[]
+
+  @@index([userId, tbd])
+  @@index([userId, forDate])
 }
 
 model DayState {
@@ -201,6 +215,13 @@ model Interval {
   // Time Themes: tags snapshot-copy onto every action this interval gathers
   // (locked on the occurrence — retagging here only affects future gathers).
   tags                 Tag[]
+  // Session rhythm: copied onto every new occurrence gathering creates from
+  // this interval (§5 SR0's Logic). "Don't ask" set in the look-back writes
+  // here too, on every occurrence already gathered ahead (§2.2 #10).
+  reviewSetting        ReviewSetting  @default(ask)
+  // Session rhythm: a dragged order on a gathered occurrence is saved here too
+  // (not just on the occurrence), so the next occurrences keep it (§2.2 #8).
+  sortOrder            Int?
 }
 
 // Routine: daily-with-timer style; no link to goal/milestone/project.
@@ -229,6 +250,9 @@ model Routine {
   // Time Themes: tags snapshot-copy onto every action this routine gathers
   // (locked on the occurrence), same rule as Interval.
   tags                 Tag[]
+  // Session rhythm: same rule as Interval's reviewSetting/sortOrder above.
+  reviewSetting        ReviewSetting  @default(ask)
+  sortOrder            Int?
 }
 
 model Note {
@@ -335,6 +359,10 @@ model User {
   focusPeriods        FocusPeriod[]
   reflectEntries      ReflectEntry[]
   reflectState        ReflectState?
+  rhythmState         RhythmState?
+  rhythmSessions      RhythmSession[]
+  dayRecords          DayRecord[]
+  rhythmGaps          RhythmGap[]
 }
 
 /// A personal access token for the public API. The secret is never stored —
@@ -361,6 +389,44 @@ model ApiToken {
 enum ApiTokenScope {
   read
   write
+}
+
+// ─── Session rhythm enums ────────────────────────────────────────────────────
+// Spec: root-sot tracker/modules/05-session-rhythm/02-spec.md. Build plan:
+// 07-build-plan.md §5 SR0, §6.3. Declared up here, beside the schema's other
+// enums, because ReviewSetting is referenced by Action/Interval/Routine above.
+
+/// Whether the look-back asks about an action at all. Lives on the action and
+/// on its interval/routine (§2.2 #10); gathering copies it onto every new
+/// occurrence, and "Don't ask" set in the look-back writes it to both the
+/// source and every occurrence already gathered ahead.
+enum ReviewSetting {
+  ask
+  dontAsk
+  justToKnow
+}
+
+/// The look-back's four answers for one action on one planned day (§1.2, §2.2 #4).
+enum RhythmAnswer {
+  happened
+  partly
+  didntHappen
+  noLongerMatters
+}
+
+/// What "didn't happen" turns into (§2.1 #2): moved to a later day, set aside
+/// (Backlog), or let go (PassedArchived).
+enum RhythmFollowUp {
+  moved
+  setAside
+  letGo
+}
+
+/// What the look-back's gap block becomes: left unrecorded, or filled in on
+/// the days themselves (§2.2 #12).
+enum GapChoice {
+  notTracked
+  fillIn
 }
 
 // ─── Time Themes ─────────────────────────────────────────────────────────────
@@ -738,6 +804,123 @@ model LoopState {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─── Session rhythm ──────────────────────────────────────────────────────────
+// Spec: root-sot tracker/modules/05-session-rhythm/02-spec.md. Build plan:
+// 07-build-plan.md §5 SR0, §6.3. Placed BEFORE the Reflect banner below on
+// purpose, same reason Reflect gives for sitting before Noticing's: Noticing's
+// fences (noticingFences.unit.test.ts) slice from its own banner to EOF, so
+// nothing of this module's may follow it either.
+//
+// Four tables. RhythmState is the per-user singleton (switch date, spacing,
+// due date). RhythmSession is one sitting of the three-step session, resumable
+// (openForUserId unique enforces at most one open at a time, AC-29). DayRecord
+// is the record of one action on one planned day — what AC-54/§1.2 "done" is
+// derived from, and what a move or a crossing writes a history row for.
+// RhythmGap holds what a skipped stretch looked like on its first day, so
+// "From the gap" can offer it later without re-deriving it from actions whose
+// fate may have changed since (§2.2 #12).
+
+model RhythmState {
+  id                       String    @id @default(uuid())
+  userId                   String    @unique
+  user                     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "YYYY-MM-DD", the person's first visit after this module ships. Set once
+  /// by ensureRhythm and never moved (SR0's trap).
+  switchDateKey            String
+  /// Whole days, 2–7 (§2.2 #1). Read at the next session's pre-fill; written
+  /// by finishSession (SR5) when its gap is itself 2–7 days.
+  spacingDays              Int       @default(3)
+  /// Null until a session completes (AC-46); SR0's rhythmStatus reads it to
+  /// pick "next" / "dueToday" / "wasDue".
+  nextDueKey               String?
+  /// The session "From before" was last shown in, so the first session's
+  /// look-ahead offers it once across sessions, not once per session left
+  /// early (§2.3 #21, AC-51/AC-52).
+  fromBeforeShownSessionId String?
+  createdAt                DateTime  @default(now())
+}
+
+model RhythmSession {
+  id                 String          @id @default(uuid())
+  userId             String
+  user               User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The day the session was started, or last continued (§2.3 #20).
+  dateKey            String
+  startedAt          DateTime        @default(now())
+  /// The look-back's fixed range, set once at start/continue and never moved
+  /// by a later change to the next date (§2.2 #3, PD-13).
+  lookBackFromKey    String
+  lookBackToKey      String
+  /// Set only when the look-back's range holds a stretch old enough to offer
+  /// "Not tracked" (§2.2 #12); null when there is no gap to ask about.
+  gapFromKey         String?
+  gapToKey           String?
+  gapChoice          GapChoice?
+  lookBackStartedAt  DateTime?
+  lookBackFinishedAt DateTime?
+  lookAheadDoneAt    DateTime?
+  /// The next session's chosen date (SR5's setNextDate); null until picked.
+  nextDateKey        String?
+  /// "HH:mm", optional (SR5/SR7's when-and-where).
+  whenTime           String?
+  place              String?
+  completedAt        DateTime?
+  /// Mirrors userId while the session is open, and is cleared at Finish. The
+  /// unique constraint is what makes "at most one open session per user" a
+  /// database guarantee rather than an application-level race (AC-29).
+  openForUserId      String?         @unique
+  gaps               RhythmGap[]
+
+  @@index([userId, completedAt])
+}
+
+model DayRecord {
+  id              String           @id @default(uuid())
+  actionId        String
+  action          Action           @relation(fields: [actionId], references: [id], onDelete: Cascade)
+  userId          String
+  user            User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The planned day this record is about — not necessarily today's: an
+  /// action moved after being missed keeps the record of the day it was
+  /// missed (§2.2 #4).
+  dateKey         String
+  /// Crossing-out fields (SR1 writes these; the columns land here so SR0's one
+  /// migration covers the whole module, PD-2).
+  crossedAt       DateTime?
+  crossMoved      Boolean          @default(false)
+  movedFromKey    String?
+  /// The look-back's answer for this action on this day, and when it was
+  /// given. "Done" (§1.2) is true exactly when some record reads "happened".
+  answer          RhythmAnswer?
+  answeredAt      DateTime?
+  answerSessionId String?
+  followUp        RhythmFollowUp?
+  /// The fate the action had before this answer/follow-up set a new one, so
+  /// changing the answer later can restore it (§2.3 #24, AC-66).
+  priorFate       ActionFate?
+
+  @@unique([actionId, dateKey])
+  @@index([userId, dateKey])
+}
+
+model RhythmGap {
+  id           String        @id @default(uuid())
+  sessionId    String        @unique
+  session      RhythmSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  userId       String
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromKey      String
+  toKey        String
+  /// JSON array of `{ id, title }`, at most 200 (D-17): the "ask me" items
+  /// planned on the gap's first day, captured at the moment "Not tracked" is
+  /// chosen so "From the gap" can offer them later without re-deriving them
+  /// from actions whose fate may have changed since.
+  plannedItems String
+  /// Set once this gap has been offered under "From the gap" (§2.3 #25).
+  shownAt      DateTime?
+  createdAt    DateTime      @default(now())
 }
 
 // ─── Reflect · the observer recount ──────────────────────────────────────────
