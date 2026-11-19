@@ -110,7 +110,7 @@ describe("rhythmFences: no red (spec §4.9)", () => {
 // ─── No count in the source (spec §4.9, D-22): the same files ──────────────
 
 /** A `count` handed to `t()` is how a number reaches a surface, whatever the key. */
-const COUNT_OPTION = /[{,]\s*count\s*:/;
+const COUNT_OPTION = /[{,]\s*count\s*[:,}]/;
 
 describe("rhythmFences: no count in the module's source (AC-61)", () => {
   const files = [...MODULE_DIRS.flatMap(sourceFiles), ...MODULE_FILES.map((p): [string, string] => [p, readFileSync(p, "utf8")])];
@@ -122,6 +122,10 @@ describe("rhythmFences: no count in the module's source (AC-61)", () => {
 
   it("the scanner sees a planted violation", () => {
     expect(COUNT_OPTION.test('t("rhythm.x", { count: items.length })')).toBe(true);
+    // The shorthand passes a count just the same (verify SR7).
+    expect(COUNT_OPTION.test('t("rhythm.x", { count })')).toBe(true);
+    expect(COUNT_OPTION.test('t("rhythm.x", { day, count })')).toBe(true);
+    expect(COUNT_OPTION.test('t("rhythm.x", { counted: 1 })')).toBe(false);
     expect(COUNT_OPTION.test('t("rhythm.x", { day })')).toBe(false);
   });
 });
