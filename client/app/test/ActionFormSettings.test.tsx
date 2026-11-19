@@ -97,6 +97,26 @@ describe("ActionForm — item settings", () => {
     expect(callsTo("UpdateAction")).toHaveLength(0);
   });
 
+  it("labels the start time and the estimate as optional, as words, not source text (AC-26)", async () => {
+    render(<ActionForm />);
+    await waitFor(() => expect(screen.getByLabelText(/rhythm.reviewSetting.dontAsk/)).toBeChecked());
+    for (const id of ["startTimeOfDay", "estimatedTimeMinutes"]) {
+      const label = document.querySelector(`label[for="${id}"]`)!;
+      expect(label.textContent).toContain("(actions.optional)");
+      expect(label.textContent).not.toMatch(/[`$]/);
+    }
+  });
+
+  it("labels the new form's start time and estimate as optional too", async () => {
+    routeId = undefined;
+    render(<ActionForm />);
+    for (const id of ["startTimeOfDay", "estimatedTimeMinutes"]) {
+      const label = document.querySelector(`label[for="${id}"]`)!;
+      expect(label.textContent).toContain("(actions.optional)");
+      expect(label.textContent).not.toMatch(/[`$]/);
+    }
+  });
+
   it("a new action defaults to Ask me and sends it", async () => {
     routeId = undefined;
     render(<ActionForm />);

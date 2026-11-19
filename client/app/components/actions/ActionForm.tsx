@@ -395,7 +395,7 @@ export default function ActionForm() {
           <div className="space-y-2">
             <Label htmlFor="startTimeOfDay" className="flex items-center gap-2">
               {t("actions.timeToDo")}{" "}
-              `(${t("actions.optional")})`
+              ({t("actions.optional")})
               <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
             </Label>
             <Input
@@ -418,7 +418,7 @@ export default function ActionForm() {
 
           <div className="space-y-2">
             <Label htmlFor="estimatedTimeMinutes" className="flex items-center gap-2">
-              {t("actions.estimatedTimeMinutes")} `(${t("actions.optional")})`
+              {t("actions.estimatedTimeMinutes")} ({t("actions.optional")})
               <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
             </Label>
             <Input
@@ -541,7 +541,7 @@ export default function ActionForm() {
         <div className="space-y-2">
           <Label htmlFor="startTimeOfDay" className="flex items-center gap-2">
             {t("actions.timeToDo")}{" "}
-            `(${t("actions.optional")})`
+            ({t("actions.optional")})
             <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
           </Label>
           <Input
@@ -564,7 +564,7 @@ export default function ActionForm() {
 
         <div className="space-y-2">
           <Label htmlFor="estimatedTimeMinutes" className="flex items-center gap-2">
-            {t("actions.estimatedTimeMinutes")} `(${t("actions.optional")})`
+            {t("actions.estimatedTimeMinutes")} ({t("actions.optional")})
             <Pencil className="h-3.5 w-3.5 text-muted-foreground shrink-0" aria-hidden />
           </Label>
           <Input
