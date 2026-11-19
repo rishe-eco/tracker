@@ -21,9 +21,6 @@ import {
   DELETE_ACTION,
   SET_CROSSED,
   POSTPONE_ACTION,
-  OUTSOURCE_ACTION,
-  SET_ACTION_IGNORE,
-  SET_ACTION_PASSED_ARCHIVED,
 } from "~/api/queries";
 import NotesModal from "~/components/notes/NotesModal";
 import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
@@ -51,22 +48,9 @@ interface ActionPreviewProps {
   onCrossedChange?: (id: string, crossedPending: boolean) => void;
   onReschedule?: () => void;
   onDelete?: (id: string) => void;
-  /** When true, show postpone/outsource/ignore/pass options and hide Settings/Delete. */
-  showTodayOptions?: boolean;
   onRefetch?: () => void;
   /** When opening action form (edit), pass this as location state so cancel/submit return here. */
   returnTo?: ActionPreviewReturnState;
-}
-
-function canIgnore(action: ActionWithTodayFields): boolean {
-  return (
-    !action.project &&
-    (action.isGathered ? action.sourceType === "routine" : true)
-  );
-}
-
-function canPass(action: ActionWithTodayFields): boolean {
-  return Boolean(action.isGathered && action.sourceType === "interval");
 }
 
 export default function ActionPreview({
@@ -75,7 +59,6 @@ export default function ActionPreview({
   onReschedule,
   onDelete,
   action,
-  showTodayOptions = false,
   onRefetch,
   returnTo,
 }: ActionPreviewProps) {
@@ -100,27 +83,15 @@ export default function ActionPreview({
   }>();
   const [notesOpen, setNotesOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
   const [postponeModalOpen, setPostponeModalOpen] = useState(false);
-  const [outsourceModalOpen, setOutsourceModalOpen] = useState(false);
   const [postponeDate, setPostponeDate] = useState("");
-  const [outsourceForm, setOutsourceForm] = useState({
-    doTitle: "",
-    doDate: "",
-    ensureTitle: "",
-    ensureDate: "",
-  });
   const [infoBalloonOpen, setInfoBalloonOpen] = useState(false);
   const [infoHover, setInfoHover] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
   const infoRef = useRef<HTMLDivElement>(null);
   const { call } = useApi();
   const { submitting: postponing, run: runPostpone } = useSubmitGuard();
-  const { submitting: outsourcing, run: runOutsource } = useSubmitGuard();
-  const { submitting: fating, run: runFate } = useSubmitGuard();
   const { submitting: deleting, run: runDelete } = useSubmitGuard();
   const minDate = format(new Date(), "yyyy-MM-dd");
-  const todayAction = action as ActionWithTodayFields;
   const showInfoBalloon = infoBalloonOpen || infoHover;
   // Several parents render this row without an onRefetch, so a postpone would
   // otherwise leave the old date on screen. Track the new one locally.
@@ -164,17 +135,6 @@ export default function ActionPreview({
   useEffect(() => {
     setTbdOverride(null);
   }, [action.id, action.tbd]);
-
-  useEffect(() => {
-    if (!dropdownOpen) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [dropdownOpen]);
 
   useEffect(() => {
     if (!infoBalloonOpen) return;
@@ -279,60 +239,8 @@ export default function ActionPreview({
         setTbdOverride(nextDate);
         setPostponeDate("");
         setPostponeModalOpen(false);
-        setDropdownOpen(false);
         onRefetch?.();
         onReschedule?.();
-      } catch (e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const handleOutsource = async () => {
-    if (!outsourceForm.doDate || !outsourceForm.ensureDate) return;
-    await runOutsource(async () => {
-      try {
-        await call({
-          query: OUTSOURCE_ACTION,
-          variables: {
-            id: action.id,
-            doOutsourcingTitle: outsourceForm.doTitle || t("wizard.doOutsourcingDefault"),
-            doOutsourcingDate: outsourceForm.doDate,
-            ensureDoneTitle: outsourceForm.ensureTitle || t("wizard.ensureDoneDefault"),
-            ensureDoneDate: outsourceForm.ensureDate,
-          },
-        });
-        setOutsourceForm({ doTitle: "", doDate: "", ensureTitle: "", ensureDate: "" });
-        setOutsourceModalOpen(false);
-        setDropdownOpen(false);
-        onRefetch?.();
-      } catch (e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const handleIgnore = async () => {
-    await runFate(async () => {
-      try {
-        await call({ query: SET_ACTION_IGNORE, variables: { id: action.id } });
-        setDropdownOpen(false);
-        onRefetch?.();
-      } catch (e) {
-        console.error(e);
-      }
-    });
-  };
-
-  const handlePass = async () => {
-    await runFate(async () => {
-      try {
-        await call({
-          query: SET_ACTION_PASSED_ARCHIVED,
-          variables: { id: action.id },
-        });
-        setDropdownOpen(false);
-        onRefetch?.();
       } catch (e) {
         console.error(e);
       }
@@ -401,240 +309,6 @@ export default function ActionPreview({
   // PD-19: the control is never shown on a fated or "just to know" row — the
   // server refuses both anyway, but the row shouldn't offer what it refuses.
   const canCross = action.actionFate == null && (action as any).reviewSetting !== "justToKnow";
-
-  if (showTodayOptions) {
-    const parentLabel =
-      todayAction.milestone?.title
-        ? t("actions.milestoneBadge", { title: todayAction.milestone.title })
-        : todayAction.goal?.title
-          ? t("actions.goalBadge", { title: todayAction.goal.title })
-          : todayAction.project?.title
-            ? t("actions.projectBadge", { title: todayAction.project.title })
-            : null;
-
-    return (
-      <li className="rounded-lg border bg-card relative">
-        <div className="flex items-center gap-3 px-3 py-2">
-          {canCross && <CrossOutControl crossed={crossed} onToggle={handleToggle} title={action.title} />}
-          <div ref={infoRef} className="min-w-0 flex-1 flex items-center gap-1.5">
-            <button
-              type="button"
-              className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
-              onClick={() => setInfoBalloonOpen((o) => !o)}
-              onMouseEnter={() => setInfoHover(true)}
-              onMouseLeave={() => setInfoHover(false)}
-              aria-label={t("actions.actionDetails")}
-            >
-              <Info className="h-3.5 w-3.5" />
-            </button>
-            {showInfoBalloon && (
-              <div
-                className="absolute left-8 top-10 z-50 min-w-[180px] max-w-[320px] rounded-md border bg-popover px-3 py-2 text-sm shadow-md"
-                role="tooltip"
-              >
-                <div className="space-y-1.5">
-                  <div className="font-medium break-words">{action.title}</div>
-                  {todayAction.estimatedTimeMinutes != null && todayAction.estimatedTimeMinutes > 0 && (
-                    <div>{t("actions.estimatedMin", { min: todayAction.estimatedTimeMinutes })}</div>
-                  )}
-                  {parentLabel && <div className="text-muted-foreground">{parentLabel}</div>}
-                  {!todayAction.estimatedTimeMinutes && !todayAction.startTimeOfDay && !parentLabel && (
-                    <div className="text-muted-foreground">{t("actions.noOtherDetails")}</div>
-                  )}
-                </div>
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="font-medium text-sm truncate">
-                <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {todayAction.project?.title && (
-                  <span>{t("today.fromProject", { title: todayAction.project.title })}</span>
-                )}
-                {todayAction.startTimeOfDay && (
-                  <span className="ml-1">{todayAction.startTimeOfDay}</span>
-                )}
-                {!todayAction.project?.title && !todayAction.startTimeOfDay && (
-                  <span>{tbdDisplay}</span>
-                )}
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-1 shrink-0">
-            <Button variant="ghost" size="icon" onClick={() => setNotesOpen(true)} className="h-8 w-8" aria-label={t("notes.openNotes")}>
-              <StickyNote className="h-4 w-4" />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={handleManage} className="h-8 w-8" aria-label={t("goalManage.manage")}>
-              <Settings className="h-4 w-4" />
-            </Button>
-            <div ref={dropdownRef} className="relative">
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => setDropdownOpen((o) => !o)}
-                className="h-8 w-8"
-                aria-label={t("actions.options")}
-              >
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            {dropdownOpen && (
-              <div className="absolute right-0 top-full mt-1 z-50 min-w-[160px] rounded-md border bg-popover py-1 shadow-md">
-                <button
-                  type="button"
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
-                  onClick={() => {
-                    setOutsourceModalOpen(true);
-                    setDropdownOpen(false);
-                  }}
-                >
-                  {t("wizard.outsource")}…
-                </button>
-                <button
-                  type="button"
-                  className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
-                  onClick={() => {
-                    setPostponeModalOpen(true);
-                    setDropdownOpen(false);
-                  }}
-                >
-                  {t("wizard.postpone")}
-                </button>
-                {canIgnore(todayAction) && (
-                  <button
-                    type="button"
-                    className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
-                    onClick={() => handleIgnore()}
-                  >
-                    {t("wizard.ignoreBucketList")}
-                  </button>
-                )}
-                {canPass(todayAction) && (
-                  <button
-                    type="button"
-                    className="w-full px-3 py-2 text-left text-sm hover:bg-muted"
-                    onClick={() => handlePass()}
-                  >
-                    {t("wizard.pass")}
-                  </button>
-                )}
-              </div>
-            )}
-            </div>
-          </div>
-        </div>
-        {crossSaveFailed && (
-          <div className="px-3 pb-2">
-            <NotSavedLine onRetry={handleCrossRetry} />
-          </div>
-        )}
-        {movedToast && (
-          <p role="status" className="px-3 pb-2 text-xs text-muted-foreground">
-            {t("rhythm.crossOut.movedToast")}
-          </p>
-        )}
-
-        {postponeModal}
-
-        {/* Outsource modal */}
-        {outsourceModalOpen && (
-          <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 overflow-auto"
-            onClick={() => {
-              setOutsourceModalOpen(false);
-              setOutsourceForm({ doTitle: "", doDate: "", ensureTitle: "", ensureDate: "" });
-            }}
-          >
-            <div
-              className="rounded-lg border bg-card p-4 shadow-lg w-full max-w-md my-auto"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <h3 className="font-medium mb-3">{t("wizard.outsourceSetDatesIntro")}</h3>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div>
-                  <Label htmlFor="action-preview-outsource-do-title" className="text-xs flex items-center gap-2">
-                    {t("wizard.doOutsourcingTitle")} <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  </Label>
-                  <Input
-                    id="action-preview-outsource-do-title"
-                    placeholder={t("wizard.delegatePlaceholder")}
-                    value={outsourceForm.doTitle}
-                    onChange={(e) =>
-                      setOutsourceForm((p) => ({ ...p, doTitle: e.target.value }))
-                    }
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="action-preview-outsource-do-date" className="text-xs flex items-center gap-2">
-                    {t("today.date")} <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  </Label>
-                  <DateField
-                    id="action-preview-outsource-do-date"
-                    min={minDate}
-                    value={outsourceForm.doDate}
-                    onChange={(e) =>
-                      setOutsourceForm((p) => ({ ...p, doDate: e.target.value }))
-                    }
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="action-preview-outsource-ensure-title" className="text-xs flex items-center gap-2">
-                    {t("wizard.ensureDoneTitle")} <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  </Label>
-                  <Input
-                    id="action-preview-outsource-ensure-title"
-                    placeholder={t("wizard.confirmPlaceholder")}
-                    value={outsourceForm.ensureTitle}
-                    onChange={(e) =>
-                      setOutsourceForm((p) => ({ ...p, ensureTitle: e.target.value }))
-                    }
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="action-preview-outsource-ensure-date" className="text-xs flex items-center gap-2">
-                    {t("today.date")} <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
-                  </Label>
-                  <DateField
-                    id="action-preview-outsource-ensure-date"
-                    min={minDate}
-                    value={outsourceForm.ensureDate}
-                    onChange={(e) =>
-                      setOutsourceForm((p) => ({ ...p, ensureDate: e.target.value }))
-                    }
-                  />
-                </div>
-              </div>
-              <div className="flex gap-2 mt-3">
-                <Button
-                  onClick={handleOutsource}
-                  disabled={!outsourceForm.doDate || !outsourceForm.ensureDate}
-                >
-                  {t("wizard.confirmOutsource")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    setOutsourceModalOpen(false);
-                    setOutsourceForm({ doTitle: "", doDate: "", ensureTitle: "", ensureDate: "" });
-                  }}
-                >
-                  {t("common.cancel")}
-                </Button>
-              </div>
-            </div>
-          </div>
-        )}
-        {notesOpen && (
-          <NotesModal
-            entityType="action"
-            entityId={action.id ?? ""}
-            entityTitle={action.title}
-            onClose={() => setNotesOpen(false)}
-          />
-        )}
-      </li>
-    );
-  }
 
   const otherAction = action as ActionWithTodayFields;
   const parentLabelOther =
