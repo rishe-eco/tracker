@@ -42,4 +42,20 @@ for (const lang of ["en", "fa"] as const) {
     await page.screenshot({ path: `.tmp/sr9-calendar-${lang}-360x800.png` });
     expect(o.page, "the page scrolls by this many px").toBeLessThanOrEqual(0);
   });
+
+  // verify SR9: taking the remaining height must not leave a short screen (a
+  // phone on its side, 640 × 360) a sliver of a list — the page scrolls instead.
+  test(`the calendar's day list keeps a usable height on a 640 × 360 screen in ${lang}`, async ({ page }) => {
+    test.setTimeout(75_000);
+    await page.setViewportSize({ width: 640, height: 360 });
+    await authenticate(page);
+    if (lang === "fa") await page.addInitScript(() => window.localStorage.setItem("tracker.language", "fa"));
+    await page.goto("/calendar");
+    await expect(page.getByRole("main")).toBeVisible({ timeout: 15000 });
+    await page.evaluate(() => document.fonts.ready);
+    const list = page.locator("main div.overflow-auto.pb-2");
+    await expect(list).toBeVisible();
+    const height = await list.evaluate((el) => el.clientHeight);
+    expect(height, "the day list's height in px").toBeGreaterThanOrEqual(160);
+  });
 }

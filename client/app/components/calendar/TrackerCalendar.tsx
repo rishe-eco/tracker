@@ -206,7 +206,7 @@ export default function TrackerCalendar({
             }}
           />
         </div>
-        <div className="flex-1 min-h-0 overflow-auto pb-2">
+        <div className="flex-1 min-h-48 overflow-auto pb-2">
           <WeekDayListView
             currentDate={currentDate}
             items={items}
