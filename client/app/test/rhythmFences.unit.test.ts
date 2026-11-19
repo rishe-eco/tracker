@@ -62,7 +62,7 @@ describe("rhythmFences: no count (D-22, spec §4.9)", () => {
 
 // ─── No red (spec §4.9): the module's own component files ──────────────────
 
-const MODULE_DIRS = ["components/today", "components/rhythm"].map((d) => resolve(APP_ROOT, d));
+const MODULE_DIRS = ["components/today", "components/rhythm", "components/session"].map((d) => resolve(APP_ROOT, d));
 const RED_CLASS = /\bred-\d+\b|\bdestructive\b/;
 
 /** Every `.ts`/`.tsx` file under a folder, as [path, text]. A missing folder is empty. */
@@ -87,7 +87,7 @@ describe("rhythmFences: no red (spec §4.9)", () => {
     expect(files.length).toBeGreaterThan(0);
   });
 
-  it("no `red-` Tailwind class or `destructive` class in components/today or components/rhythm", () => {
+  it("no `red-` Tailwind class or `destructive` class in components/today, components/rhythm or components/session", () => {
     const offenders = files.flatMap(([p, text]) => redViolations(text).map((v) => `${p}: ${v}`));
     expect(offenders).toEqual([]);
   });
