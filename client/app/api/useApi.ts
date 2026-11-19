@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback } from "react";
 import i18n from "../i18n/config";
 import { notifySessionExpired } from "./authSession";
+import { notifyStaleBuild } from "./staleBuild";
 
 type GraphQLResponse<T> = {
   data: T | null;
@@ -71,6 +72,14 @@ export function useApi<T = any>(
           // own message happens to mention authorization cannot sign anyone out.
           if (json.errors.some((e: any) => e?.message === "Unauthorized")) {
             notifySessionExpired();
+          }
+          // PD-11 / AC-72: a validation failure only happens when this tab's
+          // bundle and the server's schema disagree — exactly the old-tab
+          // case this module retires operations into. Matched on
+          // extensions.code, never on message text, so it can't be confused
+          // with an ordinary thrown Error (which carries no code at all).
+          if (json.errors.some((e: any) => e?.extensions?.code === "GRAPHQL_VALIDATION_FAILED")) {
+            notifyStaleBuild();
           }
           setError(message);
           lastErrorRef.current = message;
