@@ -62,11 +62,12 @@ export async function loadGateData(prisma: PrismaClient, userId: string, fromKey
     prisma.rhythmSession.findMany({ where: { userId, dateKey: { lte: toKey } }, orderBy: { dateKey: "asc" } }),
     prisma.rhythmGap.findMany({ where: { userId }, select: { sessionId: true, fromKey: true, toKey: true } }),
   ]);
-  // W1 reads the days the window's finished look-backs covered, wherever they lie.
+  // Every window session's look-back range, wherever it lies: W1 reads the days
+  // the finished ones covered, and items per look-back counts the records any
+  // completed one answered, with or without look-back times.
   const windowSessions = sessions.filter((s) => s.dateKey >= fromKey);
-  const covered = windowSessions.filter((s) => s.lookBackFinishedAt != null);
-  const lo = covered.reduce((m, s) => (s.lookBackFromKey < m ? s.lookBackFromKey : m), fromKey);
-  const hi = covered.reduce((m, s) => (s.lookBackToKey > m ? s.lookBackToKey : m), toKey);
+  const lo = windowSessions.reduce((m, s) => (s.lookBackFromKey < m ? s.lookBackFromKey : m), fromKey);
+  const hi = windowSessions.reduce((m, s) => (s.lookBackToKey > m ? s.lookBackToKey : m), toKey);
   const [records, actions] = await Promise.all([
     prisma.dayRecord.findMany({
       where: { userId, dateKey: { gte: lo, lte: hi } },

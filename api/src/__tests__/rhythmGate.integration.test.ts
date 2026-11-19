@@ -193,6 +193,19 @@ describe("rhythmGate report", () => {
     expect(r.m3.medianSeconds).toBe(271); // 61, 271, 720
   });
 
+  it("counts the answers of a no-times session whose range starts before the window", async () => {
+    const user = await createTestUser();
+    await prisma.rhythmState.create({ data: { userId: user.id, switchDateKey: d(-10) } });
+    // Completed with no look-back times, its range opening six days before --from.
+    const s = await session(user.id, d(1), [-6, 0]);
+    const a = await action(user.id, "Answered before the window", -5, { done: true });
+    await record(user.id, a.id, -5, { answer: "happened", answeredAt: at(d(1), "10:00:00"), answerSessionId: s.id });
+    const r = gateReport(await loadGateData(prisma, user.id, d(0)), d(0));
+    if (r.noState) throw new Error("expected a state");
+    expect(r.m3.noTimes).toEqual([d(1)]);
+    expect(r.m3.lookBacks).toEqual([{ dateKey: d(1), seconds: null, paused: false, days: 7, answered: 1 }]);
+  });
+
   it("prints no rhythm state and stops when the user has none", async () => {
     const user = await createTestUser();
     const r = gateReport(await loadGateData(prisma, user.id, d(0)), d(0));
