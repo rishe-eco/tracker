@@ -20,12 +20,13 @@ const mockCall = vi.fn(async (opts?: any) => {
   if (q.includes("GetFocusPickerProjects")) return { projects: pickerProjects };
   if (q.includes("CreateFocusPeriod")) return { createFocusPeriod: { id: "new" } };
   if (q.includes("UpdateFocusPeriod")) return { updateFocusPeriod: { id: "f1" } };
-  // Like the server, ToggleAction changes what the next overview returns.
-  if (q.includes("ToggleAction")) {
+  // Like the server, SetCrossed changes what the next overview returns — it
+  // never touches `done` (toggleAction is gone, SR1).
+  if (q.includes("SetCrossed")) {
     for (const p of overview.active?.projects ?? []) {
-      for (const a of p.actions) if (a.id === opts.variables.id) a.done = !a.done;
+      for (const a of p.actions) if (a.id === opts.variables.id) a.crossedPending = opts.variables.crossed;
     }
-    return { toggleAction: { id: opts.variables.id } };
+    return { setCrossed: { action: { id: opts.variables.id, crossedPending: opts.variables.crossed }, moved: false } };
   }
   if (q.includes("UpdateAction")) return { updateAction: { id: opts.variables.id } };
   if (q.includes("AddAction")) return { addAction: { id: "new-action" } };
@@ -206,8 +207,15 @@ describe("FocusPeriodForm (spec §4.4, plan PD-8)", () => {
 
 const dayText = (n: number) => `${day(n)}T00:00:00.000Z`;
 
-/** The one button in an action's row: its day button. */
-const dayButtonOf = (title: string) => within(screen.getByText(title).closest("li")!).getByRole("button");
+/** The row's day button — the one button in it with visible text (the cross-out control has none). */
+const dayButtonOf = (title: string) =>
+  within(screen.getByText(title).closest("li")!)
+    .getAllByRole("button")
+    .find((b) => b.textContent !== "")!;
+
+/** The row's cross-out control, by its aria-label (the mocked t() embeds key + opts). */
+const crossControlOf = (title: string) =>
+  screen.getByRole("button", { name: `rhythm.crossOut.cross {"title":"${title}"}` });
 
 describe("Row actions (spec §4.4)", () => {
   const four = () => [
@@ -220,11 +228,11 @@ describe("Row actions (spec §4.4)", () => {
     overview.active = period({ projects });
   };
 
-  it("keeps the checkbox and day button out of the title's link, and the day button only opens the popover (AC-16)", async () => {
+  it("keeps the cross-out control and day button out of the title's link, and the day button only opens the popover (AC-16)", async () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
-    expect(screen.getByRole("checkbox", { name: "Fix login" }).closest("a")).toBeNull();
+    expect(crossControlOf("Fix login").closest("a")).toBeNull();
     const day2 = dayButtonOf("Draft invite");
     expect(day2.closest("a")).toBeNull();
     fireEvent.click(day2);
@@ -232,38 +240,38 @@ describe("Row actions (spec §4.4)", () => {
     expect(callsTo("mutation")).toHaveLength(0);
   });
 
-  it("completes through ToggleAction, refetches, shows Undo, and Undo toggles again (AC-17)", async () => {
+  it("crosses through SetCrossed, keeps the row and progress, shows Undo, and Undo uncrosses (AC-17, AC-75)", async () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
-    expect(screen.queryByText("Write FAQ")).toBeNull();
     expect(screen.getByText('focus.actionsDone {"done":0,"total":4}')).not.toBeNull();
 
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fix login" }));
-    await waitFor(() => expect(screen.queryByText("Fix login")).toBeNull());
-    expect(callsTo("ToggleAction")[0][0].variables).toEqual({ id: "a1" });
-    expect(screen.getByText("Write FAQ")).not.toBeNull(); // the next one moved up
-    expect(screen.getByText('focus.actionsDone {"done":1,"total":4}')).not.toBeNull();
+    fireEvent.click(crossControlOf("Fix login"));
+    await waitFor(() => expect(callsTo("SetCrossed")).toHaveLength(1));
+    expect(callsTo("SetCrossed")[0][0].variables).toEqual({ id: "a1", todayKey: TODAY, crossed: true });
+    // The row stays — crossing never touches `done`, so Focus's progress doesn't move.
+    expect(screen.getByText("Fix login")).not.toBeNull();
+    expect(screen.getByText('focus.actionsDone {"done":0,"total":4}')).not.toBeNull();
     expect(callsTo("GetFocusOverview")).toHaveLength(2);
     expect(screen.getByTestId("focus-undo-toast").textContent).toContain("Fix login");
 
     fireEvent.click(screen.getByText("focus.undo"));
-    await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
-    expect(callsTo("ToggleAction")).toHaveLength(2);
-    expect(callsTo("ToggleAction")[1][0].variables).toEqual({ id: "a1" });
+    await waitFor(() => expect(callsTo("SetCrossed")).toHaveLength(2));
+    expect(callsTo("SetCrossed")[1][0].variables).toEqual({ id: "a1", todayKey: TODAY, crossed: false });
     expect(screen.queryByTestId("focus-undo-toast")).toBeNull();
   });
 
-  it("a second completion replaces the toast and leaves the first done (PD-7)", async () => {
+  it("a second crossing replaces the toast and leaves the first crossed (PD-7)", async () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
-    fireEvent.click(screen.getByRole("checkbox", { name: "Fix login" }));
-    await waitFor(() => expect(screen.queryByText("Fix login")).toBeNull());
-    fireEvent.click(screen.getByRole("checkbox", { name: "Draft invite" }));
+    fireEvent.click(crossControlOf("Fix login"));
+    await waitFor(() => expect(screen.getByTestId("focus-undo-toast").textContent).toContain("Fix login"));
+    fireEvent.click(crossControlOf("Draft invite"));
     await waitFor(() => expect(screen.getByTestId("focus-undo-toast").textContent).toContain("Draft invite"));
     expect(screen.getAllByTestId("focus-undo-toast")).toHaveLength(1);
     expect(screen.getByTestId("focus-undo-toast").textContent).not.toContain("Fix login");
+    expect(screen.getByText("Fix login")).not.toBeNull(); // its own row is unaffected
   });
 
   it("the toast expires on its own", async () => {

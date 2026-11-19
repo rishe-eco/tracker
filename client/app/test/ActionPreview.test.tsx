@@ -5,7 +5,15 @@ import type { Action } from "~/components/actions/ActionsListPage";
 
 // ── mocks ────────────────────────────────────────────────────────────────────
 
-const mockCall = vi.fn().mockResolvedValue({});
+const mockCall = vi.fn(async (opts?: any) => {
+  const q = String(opts?.query ?? "");
+  if (q.includes("SetCrossed")) {
+    return {
+      setCrossed: { action: { id: opts.variables.id, crossedPending: opts.variables.crossed }, moved: false },
+    };
+  }
+  return {};
+});
 
 vi.mock("~/api/useApi", () => ({
   useApi: () => ({ call: mockCall }),
@@ -68,16 +76,24 @@ describe("ActionPreview rendering", () => {
     expect(screen.getByText("Do laundry")).toBeInTheDocument();
   });
 
-  it("renders a checked checkbox when action.done=true", () => {
-    renderAction({ action: makeAction({ done: true }) });
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.getAttribute("data-state")).toBe("checked");
+  it("renders the cross-out control filled when action.crossedPending=true", () => {
+    renderAction({ action: makeAction({ crossedPending: true }) });
+    expect(screen.getByRole("button", { pressed: true })).toBeInTheDocument();
   });
 
-  it("renders an unchecked checkbox when action.done=false", () => {
-    renderAction({ action: makeAction({ done: false }) });
-    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
-    expect(checkbox.getAttribute("data-state")).toBe("unchecked");
+  it("renders the cross-out control unfilled when action.crossedPending=false", () => {
+    renderAction({ action: makeAction({ crossedPending: false }) });
+    expect(screen.getByRole("button", { pressed: false })).toBeInTheDocument();
+  });
+
+  it("hides the cross-out control on a fated action (PD-19)", () => {
+    renderAction({ action: makeAction({ actionFate: "Backlog" }) });
+    expect(screen.queryByRole("button", { pressed: false })).toBeNull();
+  });
+
+  it("hides the cross-out control on a 'just to know' action (AC-20)", () => {
+    renderAction({ action: makeAction({ reviewSetting: "justToKnow" }) });
+    expect(screen.queryByRole("button", { pressed: false })).toBeNull();
   });
 
   it("shows Backlog status when action has no tbd date", () => {
@@ -101,19 +117,34 @@ describe("ActionPreview rendering", () => {
   });
 });
 
-describe("ActionPreview toggle", () => {
-  it("calls TOGGLE_ACTION API when checkbox is clicked", async () => {
-    renderAction({ action: makeAction({ done: false }) });
-    const checkbox = screen.getByRole("checkbox");
-    fireEvent.click(checkbox);
+describe("ActionPreview cross-out (SR1, toggleAction is gone)", () => {
+  it("calls SetCrossed with today's key when the control is clicked", async () => {
+    renderAction({ action: makeAction({ crossedPending: false }) });
+    fireEvent.click(screen.getByRole("button", { pressed: false }));
     await waitFor(() => expect(mockCall).toHaveBeenCalledOnce());
+    const call = mockCall.mock.calls[0][0];
+    expect(String(call.query)).toContain("SetCrossed");
+    expect(call.variables).toMatchObject({ id: "a1", crossed: true });
   });
 
-  it("calls onToggle prop with new done state", async () => {
-    const onToggle = vi.fn();
-    renderAction({ action: makeAction({ done: false }), onToggle });
-    fireEvent.click(screen.getByRole("checkbox"));
-    expect(onToggle).toHaveBeenCalledWith("a1", true);
+  it("never touches done: it is not in SetCrossed's variables", async () => {
+    renderAction({ action: makeAction({ crossedPending: false, done: false }) });
+    fireEvent.click(screen.getByRole("button", { pressed: false }));
+    await waitFor(() => expect(mockCall).toHaveBeenCalledOnce());
+    expect(mockCall.mock.calls[0][0].variables).not.toHaveProperty("done");
+  });
+
+  it("activating the control inside a link row never navigates (AC-21)", () => {
+    const rowClick = vi.fn();
+    render(
+      // A stand-in for a row that is itself a link: the control's own
+      // stopPropagation must stop the click before it reaches this handler.
+      <div onClick={rowClick}>
+        <ActionPreview action={makeAction({ crossedPending: false })} />
+      </div>
+    );
+    fireEvent.click(screen.getByRole("button", { pressed: false }));
+    expect(rowClick).not.toHaveBeenCalled();
   });
 });
 
