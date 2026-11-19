@@ -2591,7 +2591,40 @@
         "fillIn": "پر کن",
         "notTrackedLine": "ثبت نشده"
       },
-      "placeholder": "نگاه به جلو هنوز نیومده."
+      "noDateYet": "هنوز تاریخ نداره",
+      "lookAheadStep": {
+        "nextDate": "نشست بعدی",
+        "daysLoadError": "این روزها بارگذاری نشدن.",
+        "dayToday": "{{day}} · امروز",
+        "nothingPlanned": "چیزی برنامه‌ریزی نشده.",
+        "addTo": "اضافه کردن به {{day}}",
+        "fromBefore": "از قبل",
+        "fromGap": "از روزهای ثبت‌نشده",
+        "keepOn": "نگهش دار روی…",
+        "placeOn": "بذارش روی…",
+        "letAllGo": "همه رو ولشون کن",
+        "letGone": "ول شد",
+        "letGoToast": "ولشون کردی.",
+        "rowMenu": "گزینه‌های «{{title}}»",
+        "moveTo": "ببر به",
+        "later": "بعدتر…",
+        "laterLabel": "تاریخ",
+        "order": "ترتیب",
+        "time": "ساعت",
+        "timeLabel": "ساعت «{{title}}»",
+        "remove": "حذف کن",
+        "removedToast": "«{{title}}» حذف شد."
+      },
+      "whenWhere": {
+        "prompt": "کی و کجا می‌شینی سراغش؟",
+        "when": "کی",
+        "where": "کجا",
+        "placeLimit": "یه مکان بیشتر از این جا نداره.",
+        "addToCalendar": "به تقویمم اضافه کن",
+        "downloaded": "فایل تقویم دانلود شد.",
+        "finish": "تموم",
+        "eventTitle": "نشست Tracker"
+      }
     }
   }
 }

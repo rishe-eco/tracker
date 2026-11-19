@@ -33,48 +33,10 @@ import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutContr
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import SessionLine, { type RhythmStatus } from "./SessionLine";
 import TodayRow, { type TodayRowItem } from "./TodayRow";
+import { groupKeyOf, groupPositions, reorderGroup } from "./dayOrder";
 import { type TimeThemeLike } from "~/lib/timeThemes";
 import { tagColorClasses } from "~/lib/tagPalette";
 import { cn } from "~/lib/utils";
-
-/** One ordering group: a shared start time, or "Any time" (null) — §2.2 #8. */
-function groupKeyOf(item: TodayRowItem): string {
-  return item.action.startTimeOfDay ?? "__any__";
-}
-
-/**
- * Each item's position and size within its own group — `timedVisible` mixes
- * several distinct start-time groups, so Move up/down's edges (W27: hidden
- * at the top/bottom of a row's own group) can't be read off the flat index.
- */
-function groupPositions(list: TodayRowItem[]): Map<string, { idx: number; size: number }> {
-  const sizes = new Map<string, number>();
-  for (const item of list) {
-    const k = groupKeyOf(item);
-    sizes.set(k, (sizes.get(k) ?? 0) + 1);
-  }
-  const counters = new Map<string, number>();
-  const result = new Map<string, { idx: number; size: number }>();
-  for (const item of list) {
-    const k = groupKeyOf(item);
-    const idx = counters.get(k) ?? 0;
-    counters.set(k, idx + 1);
-    result.set(item.action.id, { idx, size: sizes.get(k)! });
-  }
-  return result;
-}
-
-/** Substitutes a group's non-crossed members with a new order, in place. */
-function reorderGroup(all: TodayRowItem[], groupKey: string, newOrderIds: string[]): TodayRowItem[] {
-  const byId = new Map(all.map((i) => [i.action.id, i]));
-  let ptr = 0;
-  return all.map((i) => {
-    if (i.crossed || groupKeyOf(i) !== groupKey) return i;
-    const id = newOrderIds[ptr];
-    ptr++;
-    return byId.get(id) ?? i;
-  });
-}
 
 export default function TodayPage() {
   const { t } = useTranslation();
@@ -97,6 +59,7 @@ export default function TodayPage() {
   const [themesToday, setThemesToday] = useState<TimeThemeLike[]>([]);
   const [failedCrossIds, setFailedCrossIds] = useState<Set<string>>(new Set());
   const [gatherRunning, setGatherRunning] = useState(false);
+  const [orderFailed, setOrderFailed] = useState<{ groupKey: string; newOrderIds: string[]; oldOrderIds: string[] } | null>(null);
   const pendingCrossRef = useRef<Map<string, boolean>>(new Map());
 
   const sensors = useSensors(
@@ -250,10 +213,18 @@ export default function TodayPage() {
 
   // AC-11, AC-74: one group only — one start time, or "Any time". orderDay
   // refuses a mixed group; a refused drop just isn't attempted (W27).
+  // A failed save puts the order back and says so (spec §2.3 #27, W29); the
+  // line's Try again repeats the same order. Reverts by group, with functional
+  // updates, so a change made meanwhile isn't overwritten.
   const applyOrder = useCallback(
-    (groupKey: string, newOrderIds: string[]) => {
+    async (groupKey: string, newOrderIds: string[], oldOrderIds: string[]) => {
+      setOrderFailed(null);
       setItems((prev) => (prev ? reorderGroup(prev, groupKey, newOrderIds) : prev));
-      call({ query: ORDER_DAY, variables: { dateKey: todayKey, actionIds: newOrderIds } });
+      const res = await call({ query: ORDER_DAY, variables: { dateKey: todayKey, actionIds: newOrderIds } });
+      if (res === null) {
+        setItems((prev) => (prev ? reorderGroup(prev, groupKey, oldOrderIds) : prev));
+        setOrderFailed({ groupKey, newOrderIds, oldOrderIds });
+      }
     },
     [call, todayKey]
   );
@@ -270,7 +241,7 @@ export default function TodayPage() {
       const reordered = [...groupIds];
       [reordered[idx], reordered[swapWith]] = [reordered[swapWith], reordered[idx]];
       setMenuOpenId(null);
-      applyOrder(groupKey, reordered);
+      applyOrder(groupKey, reordered, groupIds);
     },
     [visibleItems, applyOrder]
   );
@@ -293,7 +264,7 @@ export default function TodayPage() {
         groupIds.indexOf(active.id as string),
         groupIds.indexOf(over.id as string)
       );
-      applyOrder(fromGroup, reordered);
+      applyOrder(fromGroup, reordered, groupIds);
     },
     [visibleItems, applyOrder]
   );
@@ -366,6 +337,13 @@ export default function TodayPage() {
         ) : items.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("rhythm.today.empty")}</p>
         ) : (
+          <>
+          {orderFailed && (
+            <NotSavedLine
+              className="mb-2"
+              onRetry={() => applyOrder(orderFailed.groupKey, orderFailed.newOrderIds, orderFailed.oldOrderIds)}
+            />
+          )}
           <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
             <SortableContext
               items={visibleItems.map((i) => i.action.id)}
@@ -421,6 +399,7 @@ export default function TodayPage() {
               </div>
             )}
           </DndContext>
+          </>
         )}
 
         {!loadError && crossedItems.length > 0 && (

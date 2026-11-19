@@ -21,6 +21,13 @@ export type CapturedInfo = { dateKey: string | null; toast: string };
 type Props = {
   onClose: () => void;
   onCaptured: (info: CapturedInfo) => void;
+  /**
+   * A day the sheet is fixed to (SR7: "+ Add to <day>" on a look-ahead day):
+   * it is shown as the one placement and the capture saves to it. A day earlier
+   * than the key at save is moved up to it, as any chosen day is. Absent, the
+   * sheet is as it always was.
+   */
+  fixedDateKey?: string;
 };
 
 type DayChoice = "today" | "tomorrow" | "weekday" | "pick" | "none";
@@ -35,7 +42,7 @@ type DayChoice = "today" | "tomorrow" | "weekday" | "pick" | "none";
  * chip sends no `dateKey`, and any chosen day earlier than the key at save is
  * moved up to it, so a sheet left open past midnight can't send a refused date.
  */
-export default function CaptureSheet({ onClose, onCaptured }: Props) {
+export default function CaptureSheet({ onClose, onCaptured, fixedDateKey }: Props) {
   const { t } = useTranslation();
   const { fmt } = useAppDate();
   const { call } = useApi();
@@ -99,9 +106,9 @@ export default function CaptureSheet({ onClose, onCaptured }: Props) {
 
       // The key at save, not at open (the midnight trap).
       const todayKey = toLocalDateString(new Date());
-      const noDate = choice === "none";
+      const noDate = !fixedDateKey && choice === "none";
       let dateKey: string | null = null;
-      const chosen = chipKeyFor(choice);
+      const chosen = fixedDateKey ?? chipKeyFor(choice);
       if (!noDate && chosen) dateKey = chosen < todayKey ? todayKey : chosen;
       const variables: Record<string, unknown> = { title: trimmed, todayKey };
       if (noDate) variables.noDate = true;
@@ -132,6 +139,8 @@ export default function CaptureSheet({ onClose, onCaptured }: Props) {
   const hiddenUntilOpen = (c: DayChoice) => (!dayOpen && choice !== c ? "hidden md:inline-flex" : undefined);
 
   const weekdayLabel = fmt(parseDateOnly(weekdayKey), "weekday");
+  // Fixed to a day: the one placement, shown selected and not a choice.
+  const fixedLabel = fixedDateKey ? fmt(parseDateOnly(fixedDateKey), "weekdayDayMonth") : null;
 
   return (
     <div
@@ -176,6 +185,12 @@ export default function CaptureSheet({ onClose, onCaptured }: Props) {
           </div>
 
           <div role="group" aria-label={t("rhythm.capture.dayLabel")} className="flex flex-wrap gap-2">
+            {fixedLabel ? (
+              <span data-testid="capture-fixed-day" className={chip(true, "min-w-0 break-words")}>
+                {fixedLabel}
+              </span>
+            ) : (
+              <>
             <button
               type="button"
               className={chip(choice === "today", hiddenUntilOpen("today"))}
@@ -219,6 +234,8 @@ export default function CaptureSheet({ onClose, onCaptured }: Props) {
             >
               {t("rhythm.capture.noDate")}
             </button>
+              </>
+            )}
             {choice !== "none" && (
               <button
                 type="button"
@@ -232,7 +249,7 @@ export default function CaptureSheet({ onClose, onCaptured }: Props) {
             )}
           </div>
 
-          {choice === "pick" && (
+          {!fixedDateKey && choice === "pick" && (
             <DateField
               aria-label={t("rhythm.capture.pickDateLabel")}
               min={openedToday}

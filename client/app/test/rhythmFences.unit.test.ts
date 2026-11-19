@@ -62,7 +62,12 @@ describe("rhythmFences: no count (D-22, spec §4.9)", () => {
 
 // ─── No red (spec §4.9): the module's own component files ──────────────────
 
-const MODULE_DIRS = ["components/today", "components/rhythm", "components/session"].map((d) => resolve(APP_ROOT, d));
+// Every file the module owns (SR7, AC-61, AC-62): its three folders, the capture
+// modal's, and the calendar file's builder.
+const MODULE_DIRS = ["components/today", "components/rhythm", "components/session", "components/capture"].map((d) =>
+  resolve(APP_ROOT, d)
+);
+const MODULE_FILES = ["lib/ics.ts"].map((f) => resolve(APP_ROOT, f));
 const RED_CLASS = /\bred-\d+\b|\bdestructive\b/;
 
 /** Every `.ts`/`.tsx` file under a folder, as [path, text]. A missing folder is empty. */
@@ -81,13 +86,16 @@ function redViolations(text: string): string[] {
 }
 
 describe("rhythmFences: no red (spec §4.9)", () => {
-  const files = MODULE_DIRS.flatMap(sourceFiles);
+  const files = [...MODULE_DIRS.flatMap(sourceFiles), ...MODULE_FILES.map((p): [string, string] => [p, readFileSync(p, "utf8")])];
 
   it("finds the module's own files (a guard on the guard)", () => {
-    expect(files.length).toBeGreaterThan(0);
+    const names = files.map(([p]) => p.replaceAll("\\", "/"));
+    for (const part of ["components/today/", "components/rhythm/", "components/session/", "components/capture/", "lib/ics.ts"]) {
+      expect(names.some((n) => n.includes(part)), part).toBe(true);
+    }
   });
 
-  it("no `red-` Tailwind class or `destructive` class in components/today, components/rhythm or components/session", () => {
+  it("no `red-` Tailwind class or `destructive` class in any of them", () => {
     const offenders = files.flatMap(([p, text]) => redViolations(text).map((v) => `${p}: ${v}`));
     expect(offenders).toEqual([]);
   });
@@ -96,5 +104,24 @@ describe("rhythmFences: no red (spec §4.9)", () => {
     expect(redViolations('className="text-red-500"')).toHaveLength(1);
     expect(redViolations('variant="destructive"')).toHaveLength(1);
     expect(redViolations('className="text-amber-600"')).toEqual([]);
+  });
+});
+
+// ─── No count in the source (spec §4.9, D-22): the same files ──────────────
+
+/** A `count` handed to `t()` is how a number reaches a surface, whatever the key. */
+const COUNT_OPTION = /[{,]\s*count\s*:/;
+
+describe("rhythmFences: no count in the module's source (AC-61)", () => {
+  const files = [...MODULE_DIRS.flatMap(sourceFiles), ...MODULE_FILES.map((p): [string, string] => [p, readFileSync(p, "utf8")])];
+
+  it("no module file passes a `count` option to a translation", () => {
+    const offenders = files.filter(([, text]) => COUNT_OPTION.test(text)).map(([p]) => p);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the scanner sees a planted violation", () => {
+    expect(COUNT_OPTION.test('t("rhythm.x", { count: items.length })')).toBe(true);
+    expect(COUNT_OPTION.test('t("rhythm.x", { day })')).toBe(false);
   });
 });

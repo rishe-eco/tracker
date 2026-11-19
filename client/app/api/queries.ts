@@ -3345,3 +3345,90 @@ export const SET_GAP_CHOICE = `
     setGapChoice(sessionId: $sessionId, choice: $choice)
   }
 `;
+
+// ── Session rhythm SR7: the look-ahead, when and where, Finish ────────────
+// Lists carry actions and nothing else: no totals (§6.5).
+
+const LOOK_AHEAD_ACTION_FIELDS = `
+  id
+  title
+  startTimeOfDay
+  estimatedTimeMinutes
+  isGathered
+  sourceType
+  actionFate
+  reviewSetting
+  project { id title }
+`;
+
+export const GET_RHYTHM_LOOK_AHEAD = `
+  query GetRhythmLookAhead($sessionId: ID!, $todayKey: String!) {
+    rhythmLookAhead(sessionId: $sessionId, todayKey: $todayKey) {
+      sessionId
+      nextDateKey
+      days {
+        dateKey
+        items {
+          action { ${LOOK_AHEAD_ACTION_FIELDS} }
+          crossed
+          overlaps
+        }
+      }
+      noDate { ${LOOK_AHEAD_ACTION_FIELDS} }
+      fromBefore { ${LOOK_AHEAD_ACTION_FIELDS} }
+      fromGap { ${LOOK_AHEAD_ACTION_FIELDS} }
+      whenTime
+      place
+    }
+  }
+`;
+
+export const SET_NEXT_DATE = `
+  mutation SetNextDate($sessionId: ID!, $todayKey: String!, $dateKey: String!) {
+    setNextDate(sessionId: $sessionId, todayKey: $todayKey, dateKey: $dateKey)
+  }
+`;
+
+export const MARK_SHOWN = `
+  mutation MarkShown($sessionId: ID!, $block: LookAheadBlock!) {
+    markShown(sessionId: $sessionId, block: $block)
+  }
+`;
+
+export const LET_ALL_GO = `
+  mutation LetAllGo($sessionId: ID!, $block: LookAheadBlock!, $actionIds: [ID!]!, $undo: Boolean!) {
+    letAllGo(sessionId: $sessionId, block: $block, actionIds: $actionIds, undo: $undo)
+  }
+`;
+
+// An omitted startTimeOfDay keeps the time; null clears it (SR5 call 10).
+export const PLAN_ITEM = `
+  mutation PlanItem($sessionId: ID!, $actionId: ID!, $dateKey: String, $startTimeOfDay: String, $todayKey: String!) {
+    planItem(sessionId: $sessionId, actionId: $actionId, dateKey: $dateKey, startTimeOfDay: $startTimeOfDay, todayKey: $todayKey)
+  }
+`;
+
+export const REMOVE_ITEM = `
+  mutation RemoveItem($sessionId: ID!, $actionId: ID!, $removed: Boolean!) {
+    removeItem(sessionId: $sessionId, actionId: $actionId, removed: $removed)
+  }
+`;
+
+export const COMPLETE_LOOK_AHEAD = `
+  mutation CompleteLookAhead($sessionId: ID!, $todayKey: String!) {
+    completeLookAhead(sessionId: $sessionId, todayKey: $todayKey)
+  }
+`;
+
+// Time and place are saved together: an omitted field clears it (SR5 call 10).
+export const SET_WHEN_WHERE = `
+  mutation SetWhenWhere($sessionId: ID!, $whenTime: String, $place: String) {
+    setWhenWhere(sessionId: $sessionId, whenTime: $whenTime, place: $place)
+  }
+`;
+
+export const FINISH_SESSION = `
+  mutation FinishSession($sessionId: ID!, $todayKey: String!) {
+    finishSession(sessionId: $sessionId, todayKey: $todayKey)
+  }
+`;

@@ -19,13 +19,16 @@ import SessionHeader, { reachedStep, type ShownStep } from "./SessionHeader";
 import GapCard from "./GapCard";
 import LookBackRow from "./LookBackRow";
 import DontAskToast from "./DontAskToast";
+import LookAheadStep from "./LookAheadStep";
+import WhenWhereStep from "./WhenWhereStep";
 import { isAnswered, type SessionDay, type SessionView } from "./types";
 
 type DontAsked = { actionId: string; title: string };
 
 /**
  * `/session` (build plan §5 SR6, spec §4.4, §4.5): its own page with no app
- * navigation, a header, and the look-back. The view is the server's: the page
+ * navigation, a header, the look-back, and (SR7) the look-ahead and When and
+ * where. The view is the server's: the page
  * starts (or continues) the open session on mount and reads it again after
  * each write, so what is on screen is what is stored (AC-30). Leaving never
  * asks, and nothing here is a count (§4.9).
@@ -261,16 +264,20 @@ export default function SessionPage() {
         </div>
       </div>
     );
-  } else {
-    // SR7 builds the look-ahead and when and where; until then the step is a placeholder.
+  } else if (current === "lookAhead") {
+    // Mounted fresh on each showing, so its view is read fresh (SR7 decision 2).
     body = (
-      <div className="space-y-3" data-testid="step-placeholder">
-        <h2 className="text-base font-semibold">
-          {t(current === "lookAhead" ? "rhythm.session.steps.lookAhead" : "rhythm.session.steps.whenWhere")}
-        </h2>
-        <p className="text-sm text-muted-foreground">{t("rhythm.session.placeholder")}</p>
-      </div>
+      <LookAheadStep
+        sessionId={view.id}
+        todayKey={todayKey}
+        onDone={async () => {
+          await refresh();
+          setShown("whenWhere");
+        }}
+      />
     );
+  } else {
+    body = <WhenWhereStep sessionId={view.id} todayKey={todayKey} />;
   }
 
   return (

@@ -2609,7 +2609,40 @@
         "fillIn": "Fill in",
         "notTrackedLine": "not tracked"
       },
-      "placeholder": "The look ahead isn't here yet."
+      "noDateYet": "No date yet",
+      "lookAheadStep": {
+        "nextDate": "Next session",
+        "daysLoadError": "These days didn't load.",
+        "dayToday": "{{day}} · today",
+        "nothingPlanned": "Nothing planned.",
+        "addTo": "Add to {{day}}",
+        "fromBefore": "From before",
+        "fromGap": "From the gap",
+        "keepOn": "Keep on…",
+        "placeOn": "Place on…",
+        "letAllGo": "Let them all go",
+        "letGone": "let go",
+        "letGoToast": "Let them go.",
+        "rowMenu": "More for {{title}}",
+        "moveTo": "Move to",
+        "later": "Later…",
+        "laterLabel": "Date",
+        "order": "Order",
+        "time": "Time",
+        "timeLabel": "Time for {{title}}",
+        "remove": "Remove",
+        "removedToast": "Removed \"{{title}}\"."
+      },
+      "whenWhere": {
+        "prompt": "When and where will you sit down for it?",
+        "when": "When",
+        "where": "Where",
+        "placeLimit": "That's as long as a place can be.",
+        "addToCalendar": "Add to my calendar",
+        "downloaded": "Calendar file downloaded.",
+        "finish": "Finish",
+        "eventTitle": "Tracker session"
+      }
     }
   }
 }

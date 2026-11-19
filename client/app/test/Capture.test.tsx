@@ -197,6 +197,34 @@ describe("CaptureSheet", () => {
   });
 });
 
+describe("CaptureSheet fixed to a day (SR7, W23)", () => {
+  it("shows the day as its only placement and saves to it", async () => {
+    const onCaptured = vi.fn();
+    render(<CaptureSheet fixedDateKey="2999-01-05" onClose={() => {}} onCaptured={onCaptured} />);
+    expect(screen.getByTestId("capture-fixed-day")).toBeTruthy();
+    for (const key of ["today", "tomorrow", "pickDate", "noDate"]) {
+      expect(screen.queryByRole("button", { name: `rhythm.capture.${key}` })).toBeNull();
+    }
+    // The time stays available: a day can hold a time.
+    expect(screen.getByRole("button", { name: "rhythm.capture.time" })).toBeTruthy();
+    fireEvent.change(titleInput(), { target: { value: "Buy stamps" } });
+    fireEvent.click(addButton());
+    await waitFor(() => expect(captureCalls()).toHaveLength(1));
+    const v = captureCalls()[0][0].variables;
+    expect(v.dateKey).toBe("2999-01-05");
+    expect(v).not.toHaveProperty("noDate");
+    await waitFor(() => expect(onCaptured).toHaveBeenCalledWith(expect.objectContaining({ dateKey: "2999-01-05" })));
+  });
+
+  it("a fixed day that has passed by the time of saving is moved up to today, as any chosen day is", async () => {
+    render(<CaptureSheet fixedDateKey="2000-01-05" onClose={() => {}} onCaptured={() => {}} />);
+    fireEvent.change(titleInput(), { target: { value: "Late" } });
+    fireEvent.click(addButton());
+    await waitFor(() => expect(captureCalls()).toHaveLength(1));
+    expect(captureCalls()[0][0].variables.dateKey).toBe(captureCalls()[0][0].variables.todayKey);
+  });
+});
+
 describe("useFocusTrap", () => {
   function Harness({ onEscape }: { onEscape?: () => void }) {
     const ref = useRef<HTMLDivElement>(null);

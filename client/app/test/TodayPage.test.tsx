@@ -5,11 +5,12 @@
  * card rather than driven in a browser.
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent, within } from "@testing-library/react";
 import TodayPage from "~/components/today/TodayPage";
 
 let dayListResult: any[] | null = [];
 let dayListShouldFail = false;
+let orderDayShouldFail = false;
 let setCrossedShouldFail = false;
 let rhythmStatusResult: any = {
   state: "first",
@@ -25,6 +26,7 @@ const mockCall = vi.fn(async (opts?: any) => {
     if (dayListShouldFail) return null;
     return { dayList: dayListResult };
   }
+  if (q.includes("OrderDay")) return orderDayShouldFail ? null : { orderDay: true };
   if (q.includes("SetCrossed")) {
     if (setCrossedShouldFail) return null;
     return { setCrossed: { action: { id: opts.variables.id, crossedPending: opts.variables.crossed }, moved: false } };
@@ -81,6 +83,7 @@ beforeEach(() => {
   dayListResult = [];
   dayListShouldFail = false;
   setCrossedShouldFail = false;
+  orderDayShouldFail = false;
   rhythmStatusResult = {
     state: "first",
     switchDateKey: "2026-11-18",
@@ -176,5 +179,32 @@ describe("Today — the handle (W27)", () => {
     expect(stretch.getAttribute("aria-haspopup")).toBe("menu");
     fireEvent.click(stretch);
     await waitFor(() => expect(stretch.getAttribute("aria-expanded")).toBe("true"));
+  });
+});
+
+describe("Today — a failed order (spec §2.3 #27, W29)", () => {
+  const titles = () => screen.getAllByTestId("today-row").map((r) => within(r).getByText(/^(Stretch|Read)$/).textContent);
+
+  it("puts the order back and says Not saved.; Try again sends the same order", async () => {
+    dayListResult = [
+      { action: action("a1", "Stretch"), crossed: false, overlaps: false },
+      { action: action("a2", "Read"), crossed: false, overlaps: false },
+    ];
+    orderDayShouldFail = true;
+    render(<TodayPage />);
+    await waitFor(() => expect(screen.getByText("Stretch")).not.toBeNull());
+    fireEvent.click(screen.getAllByLabelText(/rhythm\.today\.orderHandle/)[0]);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "rhythm.today.moveDown" }));
+    await screen.findByText("rhythm.notSaved.message");
+    expect(titles()).toEqual(["Stretch", "Read"]);
+    const sent = () => mockCall.mock.calls.filter(([o]: any) => String(o?.query).includes("OrderDay"));
+    expect(sent()[0][0].variables).toEqual({ dateKey: expect.any(String), actionIds: ["a2", "a1"] });
+
+    orderDayShouldFail = false;
+    fireEvent.click(screen.getByRole("button", { name: "rhythm.notSaved.tryAgain" }));
+    await waitFor(() => expect(screen.queryByText("rhythm.notSaved.message")).toBeNull());
+    expect(sent()).toHaveLength(2);
+    expect(sent()[1][0].variables.actionIds).toEqual(["a2", "a1"]);
+    expect(titles()).toEqual(["Read", "Stretch"]);
   });
 });
