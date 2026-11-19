@@ -68,4 +68,13 @@ describe("useDndAccessibility", () => {
     expect(en.rhythm.dnd.instructionsMenu).toContain(en.rhythm.session.lookAheadStep.order);
     expect(en.rhythm.dnd.instructionsMenu).not.toMatch(/Space/);
   });
+
+  // verify SR9: "Order" is the menu's heading, not a button; the buttons are
+  // Move up and Move down, so the instruction names them, in both locales.
+  it("the look-ahead's instruction names the buttons the menu holds, Move up and Move down", () => {
+    for (const tree of [en, fa] as any[]) {
+      expect(tree.rhythm.dnd.instructionsMenu).toContain(tree.rhythm.today.moveUp);
+      expect(tree.rhythm.dnd.instructionsMenu).toContain(tree.rhythm.today.moveDown);
+    }
+  });
 });

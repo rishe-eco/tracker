@@ -2568,7 +2568,7 @@
     },
     "dnd": {
       "instructions": "Press Enter on a handle to open Move up and Move down. Dragging works by pointer.",
-      "instructionsMenu": "Dragging works by pointer. From the keyboard, open the row's More menu and choose Order.",
+      "instructionsMenu": "Dragging works by pointer. From the keyboard, open the row's More menu: Move up and Move down are under Order.",
       "pickedUp": "Picked up {{title}}.",
       "movedOver": "Moving {{title}}.",
       "dropped": "Dropped {{title}}.",
