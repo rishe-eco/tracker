@@ -2,6 +2,8 @@
  * ActionForm (session rhythm SR3): the review setting, no estimate or start
  * time required (AC-26), and an edit that never sends `done` (D-3, AC-36).
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import ActionForm from "~/components/actions/ActionForm";
@@ -125,5 +127,22 @@ describe("ActionForm — item settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "actions.create" }));
     await waitFor(() => expect(callsTo("AddAction")).toHaveLength(1));
     expect(callsTo("AddAction")[0][0].variables.reviewSetting).toBe("ask");
+  });
+});
+
+describe("ActionForm — the estimate's help line (AC-26)", () => {
+  // Read as plain JSON: this file mocks react-i18next, so the words are checked here.
+  const read = (lang: string) =>
+    JSON.parse(readFileSync(resolve(__dirname, `../locales/${lang}/common.json`), "utf8"));
+
+  it("no longer says an estimate is required once a date is set, in either language", () => {
+    expect(read("en").actions.maxTimeHelp).not.toMatch(/required/i);
+    expect(read("fa").actions.maxTimeHelp).not.toMatch(/الزامی/);
+  });
+
+  it("keeps the 24-hour limit, in Western digits (convention 7d)", () => {
+    expect(read("en").actions.maxTimeHelp).toContain("1440");
+    expect(read("fa").actions.maxTimeHelp).toContain("1440");
+    expect(read("fa").actions.maxTimeHelp).not.toMatch(/[\u06F0-\u06F9\u0660-\u0669]/);
   });
 });

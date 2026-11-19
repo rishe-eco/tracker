@@ -208,7 +208,7 @@
     "clickToSetTbdDate": "Click to set TBD date",
     "timeToDo": "Time to do",
     "estimatedTimeMinutes": "Estimated time (minutes)",
-    "maxTimeHelp": "Max 24 hours (1440 min). Required when a due date is set.",
+    "maxTimeHelp": "Max 24 hours (1440 min).",
     "linkedProject": "Linked project (optional)",
     "noProject": "No project",
     "create": "Create Action",
