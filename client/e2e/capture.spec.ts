@@ -41,6 +41,11 @@ test.beforeEach(async ({ request }) => {
 
 const sheet = (page: Page) => page.getByRole("dialog", { name: /New action|کار جدید/ });
 const titleField = (page: Page) => sheet(page).getByRole("textbox").first();
+/**
+ * The capture toast, by its role and its test id: once Today holds a row,
+ * @dnd-kit's live region is a second `role="status"` on the page.
+ */
+const captureToast = (page: Page) => page.locator('[role="status"][data-testid="capture-toast"]');
 
 /** The physical N key on a Persian layout types د: same `code`, another `key`. */
 async function pressPhysicalN(page: Page, lang: "en" | "fa") {
@@ -91,7 +96,7 @@ test("N opens capture on Today; a title and Enter save to today and say so; focu
   await page.keyboard.press("Enter");
 
   await expect(sheet(page)).toHaveCount(0);
-  await expect(page.getByRole("status")).toHaveText("Added to today");
+  await expect(captureToast(page)).toHaveText("Added to today");
   // On Today an item added to today appears in its place at once, under "Any time".
   await expect(page.getByTestId("today-row").filter({ hasText: "Book dentist" })).toBeVisible();
   await expect(page.getByText("Any time")).toBeVisible();
@@ -130,7 +135,7 @@ test("the top-bar Add control saves a chosen weekday with no estimate and no tim
   await sheet(page).getByRole("button", { name: weekdayChipName() }).click();
   await sheet(page).getByRole("button", { name: "Add", exact: true }).click();
 
-  await expect(page.getByRole("status")).toHaveText(`Added to ${weekdayChipName()}`);
+  await expect(captureToast(page)).toHaveText(`Added to ${weekdayChipName()}`);
   const [action] = (await savedActions(request)).filter((a) => a.title === "Order tiles");
   expect(action.tbd?.slice(0, 10)).toBe(dateKey(2));
   expect(action.estimatedTimeMinutes).toBeNull();
@@ -145,7 +150,7 @@ test("No date yet saves with no date, and says so", async ({ page, request }) =>
   await sheet(page).getByRole("button", { name: "Today" }).click();
   await sheet(page).getByRole("button", { name: "No date yet" }).click();
   await sheet(page).getByRole("button", { name: "Add", exact: true }).click();
-  await expect(page.getByRole("status")).toHaveText("Added, no date");
+  await expect(captureToast(page)).toHaveText("Added, no date");
   const [action] = (await savedActions(request)).filter((a) => a.title === "Someday maybe");
   expect(action.tbd).toBeNull();
 });
