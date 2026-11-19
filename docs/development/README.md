@@ -29,6 +29,19 @@
 | SR7 | Session screens: look-ahead, when and where: the look-ahead (gathered and read on each showing; the next date's six chips, "From before", "From the gap", "No date yet", the days with bands, overlaps, a row panel and hold-to-drag, capture onto a day), When and where with the `.ics`, Finish; a failed order drawn on Today; "Tracker was updated. Reload" mounted where the app renders | [SR7.md](SR7.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR8 | The record query, `rhythmGate`: the read-only report of the gate's measures (M1, M2, M3, begun after its due date, M6, W1) for one user over 28 days, `npm run rhythm:gate`, run on the box by the founder only | [SR8.md](SR8.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
 
+**MS2** (after SR8) · 2026-11-20 on the Windows build machine, `main @ d55d1cf` (SR0–SR8 in), devices: none (an unattended run) · **suites green** · not closed: the by-hand list and the owed rows below, then PD-10's push, the deploy and the founder's sign-in.
+
+| Suite | Result |
+|---|---|
+| API (`npm test`, after `npx prisma generate`) | 80 files, 1,443 tests passed (566 s) |
+| Client type check (`npx tsc --noEmit`) | clean |
+| Client (`npm test`) | 40 files, 469 tests passed (79 s) |
+| e2e (`npm run test:e2e`, Edge) | 129 tests, 129 passed, no flakes, none skipped (5.9 min) |
+
+- Log: `.tmp/milestone-MS2-20261120-0001.log` on that machine (git-ignored).
+- The hit-area helper made strict (SR6's open-work row: an ancestor hit is a miss; each control scrolled into view): on the local branch `ms2/strict-hit-areas` (`92cd028`), not on `main`. Its four specs (capture, crossing, session, today): 53 tests, 48 passed, 5 failed. Three controls hold less than 44 px, hidden by the old check: the cross-out control (Focus, the actions list, Today; its `::before` is 42 px), Today's Reorder handle, and the look-back row's sixth button in `fa`. App defects, owed to a lane; the branch merges once they hold.
+- Not closed: the by-hand list (open-work, the rows whose *needed by* names MS2: the `.ics` in real calendars, a Persian reader, a real phone and screen reader in `fa`, `N` on a physical Persian keyboard, reduced motion); seven lane rows (the three controls under 44 px among them) and four founder calls due at MS2, none taken by a stage; then the push (PD-10), the deploy with the `add_session_rhythm` migration, the sign-in, and `rhythmGate` on the box.
+
 **MS1** (after SR5) · rerun 2026-11-19 on the Windows build machine, `main @ 4a32e9f` (SR6 in, with the journal quick-add's 180 px fix), devices: none (an unattended run) · **suites green** · not closed: the by-hand pass is owed to the founder.
 
 | Suite | Result |
