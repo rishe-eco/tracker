@@ -716,9 +716,11 @@ export const DELETE_ROUTINE = `
   }
 `;
 
+// Session rhythm AC-48: endDate widens the horizon to the day before the next
+// session's due date, once one is known (today to today+2 by default).
 export const RUN_ACTION_GATHERING = `
-  mutation RunActionGathering($todayDate: String!) {
-    runActionGathering(todayDate: $todayDate) {
+  mutation RunActionGathering($todayDate: String!, $endDate: String) {
+    runActionGathering(todayDate: $todayDate, endDate: $endDate) {
       dateKeysProcessed
       actionsCreated
     }
@@ -758,35 +760,61 @@ export const GET_TODAY_ACTIONS = `
   }
 `;
 
-export const GET_PRE_DAY_STATUS = `
-  query GetPreDayStatus($date: String!) {
-    preDayStatus(date: $date) {
-      afterDayRequired
-      canAccessToday
-      actionsWithoutTime {
+// Session rhythm (build plan §5 SR2): Today's new source. dayList replaces
+// todayActions on this screen; todayActions stays only for Tools (mismatch 1).
+export const GET_DAY_LIST = `
+  query GetDayList($dateKey: String!) {
+    dayList(dateKey: $dateKey) {
+      action {
         id
         title
-        estimatedTimeMinutes
         startTimeOfDay
-        project { id title }
+        estimatedTimeMinutes
         isGathered
         sourceType
         sourceId
-        tags { id name color }
+        actionFate
+        crossedPending
+        reviewSetting
+        project { id title }
       }
-      todayActionsWithOverlap {
-        action {
-          id
-          title
-          startTimeOfDay
-          estimatedTimeMinutes
-          project { id title }
-          isGathered
-          tags { id name color }
-        }
-        overlapIds
-      }
+      crossed
+      overlaps
     }
+  }
+`;
+
+export const GET_RHYTHM_STATUS = `
+  query GetRhythmStatus($todayKey: String!) {
+    rhythmStatus(todayKey: $todayKey) {
+      state
+      switchDateKey
+      spacingDays
+      nextDueKey
+      inProgressSessionId
+    }
+  }
+`;
+
+// Fired once from the protected root (AC-1): idempotent, never moves the
+// switch date once it exists.
+export const ENSURE_RHYTHM = `
+  mutation EnsureRhythm($todayKey: String!) {
+    ensureRhythm(todayKey: $todayKey) {
+      state
+      switchDateKey
+      spacingDays
+      nextDueKey
+      inProgressSessionId
+    }
+  }
+`;
+
+// Drag or Move up/down (AC-11, AC-74): one group only (one start time, or
+// "Any time") — a mixed group throws, and the row slides back (W27).
+export const ORDER_DAY = `
+  mutation OrderDay($dateKey: String!, $actionIds: [ID!]!) {
+    orderDay(dateKey: $dateKey, actionIds: $actionIds)
   }
 `;
 
@@ -933,26 +961,6 @@ export const SET_ACTION_PASSED_ARCHIVED = `
     setActionPassedArchived(id: $id) {
       id
       actionFate
-    }
-  }
-`;
-
-export const COMPLETE_AFTER_DAY = `
-  mutation CompleteAfterDay($date: String!) {
-    completeAfterDay(date: $date) {
-      id
-      dateKey
-      afterDayCompletedAt
-    }
-  }
-`;
-
-export const COMPLETE_PRE_DAY = `
-  mutation CompletePreDay($date: String!) {
-    completePreDay(date: $date) {
-      id
-      dateKey
-      preDayCompletedAt
     }
   }
 `;
