@@ -28,12 +28,38 @@ describe("addAction", () => {
     expect(action.projectId).toBe(project.id);
   });
 
-  it("requires estimatedTimeMinutes when tbd is set", async () => {
+  it("saves a dated action with no estimate (session rhythm AC-26)", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await mutationResolvers.addAction(
+      null,
+      { title: "Timed task", tbd: "2025-06-01T00:00:00.000Z" },
+      ctx
+    );
+    expect(action.estimatedTimeMinutes).toBeNull();
+    expect(action.tbd).toEqual(new Date("2025-06-01T00:00:00.000Z"));
+  });
+
+  it("still enforces the 0-1440 range when an estimate is given (session rhythm AC-26 narrows 'required', not the range)", async () => {
     const user = await createTestUser();
     const ctx = makeCtx(user);
     await expect(
-      mutationResolvers.addAction(null, { title: "Timed task", tbd: "2025-06-01T00:00:00.000Z" }, ctx)
-    ).rejects.toThrow("estimatedTimeMinutes is required");
+      mutationResolvers.addAction(null, { title: "Too long", estimatedTimeMinutes: 1500 }, ctx)
+    ).rejects.toThrow("between 0 and 1440");
+  });
+
+  it("sets firstDueKey to the date it is first due (session rhythm AC-54)", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const dated = await mutationResolvers.addAction(
+      null,
+      { title: "Dated", tbd: "2025-06-01T00:00:00.000Z" },
+      ctx
+    );
+    expect(dated.firstDueKey).toBe("2025-06-01");
+
+    const undated = await mutationResolvers.addAction(null, { title: "Undated" }, ctx);
+    expect(undated.firstDueKey).toBeNull();
   });
 
   it("rejects linking to another user's project", async () => {
@@ -106,6 +132,73 @@ describe("updateAction", () => {
     await expect(
       mutationResolvers.updateAction(null, { id: action.id, title: "Stolen" }, makeCtx(user2))
     ).rejects.toThrow("Not found");
+  });
+
+  it("ignores `done` (session rhythm PD-6, D-3): only toggleAction flips it", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await mutationResolvers.addAction(null, { title: "Renamed on review day" }, ctx);
+    await mutationResolvers.toggleAction(null, { id: action.id }, ctx); // done: true
+    const updated = await mutationResolvers.updateAction(
+      null,
+      { id: action.id, title: "Renamed", done: false },
+      ctx
+    );
+    expect(updated.title).toBe("Renamed");
+    expect(updated.done).toBe(true); // unchanged by the edit, despite done: false on the call
+  });
+
+  it("saves a dated action with no estimate, same as addAction (AC-26)", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await mutationResolvers.addAction(null, { title: "Plain" }, ctx);
+    const updated = await mutationResolvers.updateAction(
+      null,
+      { id: action.id, tbd: "2025-06-01T00:00:00.000Z" },
+      ctx
+    );
+    expect(updated.estimatedTimeMinutes).toBeNull();
+    expect(updated.tbd).toEqual(new Date("2025-06-01T00:00:00.000Z"));
+  });
+
+  it("sets firstDueKey the first time a date is added, and freezes it on every later move (AC-54)", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await mutationResolvers.addAction(null, { title: "Undated" }, ctx);
+    expect(action.firstDueKey).toBeNull();
+
+    const firstDated = await mutationResolvers.updateAction(
+      null,
+      { id: action.id, tbd: "2025-06-01T00:00:00.000Z" },
+      ctx
+    );
+    expect(firstDated.firstDueKey).toBe("2025-06-01");
+
+    const moved = await mutationResolvers.updateAction(
+      null,
+      { id: action.id, tbd: "2025-06-10T00:00:00.000Z" },
+      ctx
+    );
+    expect(moved.tbd).toEqual(new Date("2025-06-10T00:00:00.000Z"));
+    expect(moved.firstDueKey).toBe("2025-06-01"); // frozen — unchanged by the move
+  });
+
+  it("freezes firstDueKey to the CURRENT date on the first move of legacy data that predates the column", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    // Simulate a row dated before this module shipped: tbd set, firstDueKey
+    // still null (no backfill, AC-6).
+    const legacy = await prisma.action.create({
+      data: { title: "Pre-existing", tbd: new Date("2025-05-01T00:00:00.000Z"), userId: user.id },
+    });
+    expect(legacy.firstDueKey).toBeNull();
+
+    const moved = await mutationResolvers.updateAction(
+      null,
+      { id: legacy.id, tbd: "2025-05-20T00:00:00.000Z" },
+      ctx
+    );
+    expect(moved.firstDueKey).toBe("2025-05-01"); // frozen to the day it was due BEFORE this move
   });
 });
 

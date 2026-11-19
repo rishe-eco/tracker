@@ -180,6 +180,80 @@ describe("runActionGathering", () => {
     // 2 blocks × 3 days
     expect(result.actionsCreated).toBe(6);
   });
+
+  // Session rhythm build plan §5 SR0 (AC-48): endDateKey widens the horizon
+  // past the default three-day window.
+  it("widens the window to endDateKey when it is past today+2", async () => {
+    const user = await createTestUser();
+    await makeActiveInterval(user.id);
+    const result = await runActionGathering(prisma, user.id, {
+      todayDateKey: TODAY,
+      endDateKey: "2025-06-15", // today+5
+      skipCompletedDates: false,
+    });
+    expect(result.dateKeysProcessed).toHaveLength(6);
+    expect(result.actionsCreated).toBe(6);
+  });
+
+  // Session rhythm build plan §5 SR0 (PD-3, D-2): a gathered occurrence that
+  // has been moved or retimed since it was created must not be recreated the
+  // next time gathering runs for its original day — the bug D-2 names.
+  it("does not recreate a gathered occurrence moved to another day (PD-3)", async () => {
+    const user = await createTestUser();
+    await makeActiveInterval(user.id);
+    await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+    const original = await prisma.action.findFirstOrThrow({
+      where: { userId: user.id, isGathered: true, forDate: new Date(TODAY + "T00:00:00.000Z") },
+    });
+    expect(original.gatherKey).not.toBeNull();
+
+    // Move it far outside the window (simulates crossing/postponeAction).
+    await prisma.action.update({
+      where: { id: original.id },
+      data: { forDate: new Date("2025-07-01T00:00:00.000Z") },
+    });
+
+    // Re-running gathering for the SAME window must not recreate a row for
+    // TODAY from the same interval — the moved row's frozen gatherKey still
+    // dedupes it, even though its current forDate is no longer in the window.
+    const second = await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+    expect(second.actionsCreated).toBe(0);
+    const todaysActions = await prisma.action.findMany({
+      where: { userId: user.id, isGathered: true, forDate: new Date(TODAY + "T00:00:00.000Z") },
+    });
+    expect(todaysActions).toHaveLength(0); // the only one for TODAY moved away, and nothing replaced it
+  });
+
+  it("does not recreate a gathered occurrence retimed since it was created", async () => {
+    const user = await createTestUser();
+    await makeActiveInterval(user.id);
+    await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+    const original = await prisma.action.findFirstOrThrow({
+      where: { userId: user.id, isGathered: true, forDate: new Date(TODAY + "T00:00:00.000Z") },
+    });
+
+    // Retime it (simulates setActionStartTime) — forDate stays, startTimeOfDay changes.
+    await prisma.action.update({ where: { id: original.id }, data: { startTimeOfDay: "14:30" } });
+
+    const second = await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+    expect(second.actionsCreated).toBe(0);
+    const todaysActions = await prisma.action.findMany({
+      where: { userId: user.id, isGathered: true, forDate: new Date(TODAY + "T00:00:00.000Z") },
+    });
+    expect(todaysActions).toHaveLength(1);
+    expect(todaysActions[0].startTimeOfDay).toBe("14:30"); // the retime held; no duplicate at the old time
+  });
+
+  it("sets gatherKey and firstDueKey on every gathered row at create", async () => {
+    const user = await createTestUser();
+    await makeActiveInterval(user.id);
+    await runActionGathering(prisma, user.id, { todayDateKey: TODAY, skipCompletedDates: false });
+    const actions = await prisma.action.findMany({ where: { userId: user.id, isGathered: true } });
+    for (const a of actions) {
+      expect(a.gatherKey).not.toBeNull();
+      expect(a.firstDueKey).toBe(a.forDate!.toISOString().slice(0, 10));
+    }
+  });
 });
 
 describe("Time Themes: tag inheritance on gather (build-plan.md Phase 3b)", () => {
