@@ -25,11 +25,24 @@
 | SR3 | Quick capture and item settings: the top bar and its Add control, `N`, the capture sheet and `captureAction`; the review setting on the action, interval and routine forms; no estimate or start time required; and the nine re-review items from SR0/SR1 | [SR3.md](SR3.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR4 | Session API: shell, look-back, gap: `rhythmSession` and `startSession`, the look-back's fixed range and its items (PD-13), `answerItem` with follow-ups, Confirm these and Skip the rest, "Don't ask", the gap block and its choice; API only | [SR4.md](SR4.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR5 | Session API: look-ahead, next session, Finish: `rhythmLookAhead` (the next date and its pre-fill, the days up to it, "No date yet", "From before", "From the gap"), `setNextDate` with gathering, `markShown`, `letAllGo`, `planItem`, `removeItem`, `completeLookAhead`, `setWhenWhere` and `finishSession`; API only | [SR5.md](SR5.md) | verified 2026-11-19 (on local `main`, not pushed) |
-| SR6 | Session screens: shell and look-back: `/session` without the app's navigation (`AppTopBar` barless, `N` kept), the header and resume, the look-back with the gap card, Confirm these, four answers and follow-ups with day chips, "Don't ask" with undo, Skip the rest, every failed save; the Look ahead step a placeholder until SR7; Today's journal row wraps at 180 px | [SR6.md](SR6.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
+| SR6 | Session screens: shell and look-back: `/session` without the app's navigation (`AppTopBar` barless, `N` kept), the header and resume, the look-back with the gap card, Confirm these, four answers and follow-ups with day chips, "Don't ask" with undo, Skip the rest, every failed save; the Look ahead step a placeholder until SR7; Today's journal row wraps at 180 px | [SR6.md](SR6.md) | verified 2026-11-19 (on local `main`, not pushed) |
 | SR7 | Session screens: look-ahead, when and where | | |
 | SR8 | The record query, `rhythmGate` | | |
 
-**MS1** (after SR5) · run 2026-11-19 on the Windows build machine, `main @ 2149e4b`, devices: none (an unattended run) · **suites: API and client green; e2e red on one app defect** · not closed.
+**MS1** (after SR5) · rerun 2026-11-19 on the Windows build machine, `main @ 4a32e9f` (SR6 in, with the journal quick-add's 180 px fix), devices: none (an unattended run) · **suites green** · not closed: the by-hand pass is owed to the founder.
+
+| Suite | Result |
+|---|---|
+| API (`npm test`, after `npx prisma generate`) | 79 files, 1,436 tests passed (266 s) |
+| Client type check (`npx tsc --noEmit`) | clean |
+| Client (`npm test`) | 39 files, 422 tests passed |
+| e2e (`npm run test:e2e`, Edge) | 115 tests, 115 passed, no flakes, none skipped (4.5 min) |
+
+- `today.spec.ts`'s four "a full Today reflows" tests (180 and 360 px, `en` and `fa`), red at the first run, passed. `crossing.spec.ts`'s "uncrossing restores both" passed again.
+- Log: `.tmp/milestone-MS1-20261119-2223.log` on that machine (git-ignored).
+- Not closed: the founder's by-hand pass on their phone and computer (open-work, "Session rhythm MS1 by hand"). The five rows once due at MS1 were moved to MS2.
+
+The first run, kept for the record: 2026-11-19, `main @ 2149e4b` · suites: API and client green; e2e red on one app defect.
 
 | Suite | Result |
 |---|---|
