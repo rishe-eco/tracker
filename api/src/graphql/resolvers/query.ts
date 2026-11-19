@@ -4,6 +4,8 @@ import { getHome as getReflectHome, getOpenEntry as getOpenReflectEntry, getPast
 
 import { getTodayActions, getPreDayStatus, getNotDoneActionsForDate } from "../../services/todayPreDayAfterDay";
 import { intervalOccursOnDate } from "../../services/actionGathering";
+import { dayList } from "../../services/rhythm/dayList";
+import { rhythmStatus } from "../../services/rhythm/rhythmState";
 import { getModules, getProgress } from "../../services/skills/evidenceSession";
 import { getClarityModules, getClarityProgress } from "../../services/skills/clarity/claritySession";
 import { getDecompositionModules, getDecompositionProgress } from "../../services/skills/decomposition/decompositionSession";
@@ -218,6 +220,9 @@ export const queryResolvers = {
   notDoneActionsForDate: requireAuth((_, { date }: any, ctx) =>
     getNotDoneActionsForDate(ctx.prisma, ctx.user.id, date)
   ),
+  // ---- Session rhythm (build plan §5 SR0) ----
+  dayList: requireAuth((_, { dateKey }: any, ctx) => dayList(ctx.prisma, ctx.user.id, dateKey)),
+  rhythmStatus: requireAuth((_, { todayKey }: any, ctx) => rhythmStatus(ctx.prisma, ctx.user.id, todayKey)),
   me: requireAuth((_, __, ctx) =>
     ctx.prisma.user.findUnique({ where: { id: ctx.user.id } })
   ),
