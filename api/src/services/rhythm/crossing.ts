@@ -101,7 +101,9 @@ async function uncross(prisma: PrismaClient, action: Action, todayKey: string): 
   if (!record) return { action, moved: false };
 
   let updated = action;
-  if (record.crossMoved) {
+  // Restore only if the item is still where the crossing put it: moved again
+  // since (a drag, a re-date), the old day would undo that later choice.
+  if (record.crossMoved && plannedDayKey(action) === todayKey) {
     updated = await prisma.action.update({
       where: { id: action.id },
       data: plannedDayData(action, record.movedFromKey),

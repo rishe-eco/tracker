@@ -208,6 +208,20 @@ describe("setCrossed — uncrossing", () => {
     expect(records).toHaveLength(1);
   });
 
+  // Re-review item 2.
+  it("uncross does not restore the old date once the item was moved since", async () => {
+    const user = await createTestUser();
+    const ctx = makeCtx(user);
+    const action = await makeAction(user.id, { tbd: dateAt(FUTURE), firstDueKey: FUTURE });
+    await setCrossed(prisma, ctx, action.id, TODAY, true);
+    // Moved again, away from the day the crossing put it on.
+    const elsewhere = "2026-12-05";
+    await prisma.action.update({ where: { id: action.id }, data: { tbd: dateAt(elsewhere) } });
+
+    const { action: after } = await setCrossed(prisma, ctx, action.id, TODAY, false);
+    expect(after.tbd).toEqual(dateAt(elsewhere));
+  });
+
   it("uncrossing something never crossed is a no-op", async () => {
     const user = await createTestUser();
     const ctx = makeCtx(user);
