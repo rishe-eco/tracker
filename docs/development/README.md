@@ -30,7 +30,20 @@
 | SR8 | The record query, `rhythmGate`: the read-only report of the gate's measures (M1, M2, M3, begun after its due date, M6, W1) for one user over 28 days, `npm run rhythm:gate`, run on the box by the founder only | [SR8.md](SR8.md) | verified 2026-11-19 (ready to fast-forward local `main`, not pushed) |
 | SR9 | MS2's fixes: hit areas and the rows due: the strict hit-area helper merged and three controls given 44 px (the cross-out control, Today's Reorder handle, the look-back's "Don't ask" in `fa`); the `gatherKey` dedup read bounded to the run's keys plus legacy rows; 180 px reflow on the actions list, Focus and the project page, with their overflows fixed; the locale's drag instructions on Today and the look-ahead; the calendar fitting 360 × 800 with the top bar; `IntervalForm`'s review setting tested; "Later…" committing on Enter or blur | [SR9.md](SR9.md) | verified 2026-11-20 (ready to fast-forward local `main`, not pushed) |
 
-**MS2** (after SR8) · 2026-11-20 on the Windows build machine, `main @ d55d1cf` (SR0–SR8 in), devices: none (an unattended run) · **suites green** · not closed: the by-hand list and the owed rows below, then PD-10's push, the deploy and the founder's sign-in.
+**MS2** (after SR9) · rerun 2026-11-20 on the Windows build machine, `main @ 72acbdd` (SR9 in: the strict hit-area helper and its three 44 px fixes), devices: none (an unattended run) · **suites green** · not closed: the by-hand list, then PD-10's push, the deploy and the founder's sign-in.
+
+| Suite | Result |
+|---|---|
+| API (`npm test`, after `npx prisma generate`) | 80 files, 1,445 tests passed (327 s) |
+| Client type check (`npx tsc --noEmit`) | clean |
+| Client (`npm test`) | 43 files, 486 tests passed (86 s) |
+| e2e (`npm run test:e2e`, Edge) | 139 tests, 139 passed, no flakes, none skipped (7.4 min) |
+
+- The strict hit-area helper (an ancestor hit is a miss; each control scrolled into view), merged at SR9, now runs through the whole e2e suite: every spec that uses it passes. That was the full rerun SR6's open-work row left to MS2.
+- Log: `.tmp/milestone-20261120-0400.log` on that machine (git-ignored).
+- Not closed: the by-hand list (open-work, the rows whose *needed by* names MS2: the `.ics` in real calendars, a Persian reader, a real phone and screen reader in `fa`, `N` on a physical Persian keyboard, reduced motion). Session rhythm isn't on production until the push, so a by-hand check before it runs on local `main` on a copy of real data. Then the push (PD-10), the deploy with the `add_session_rhythm` migration, the sign-in, and `rhythmGate` on the box. The four design calls once due at MS2 are now the founder's after MS2, before close-out.
+
+The first run, kept for the record: 2026-11-20, `main @ d55d1cf` (SR0–SR8 in) · suites green; the strict helper, then on a branch, found three controls under 44 px, which SR9 fixed.
 
 | Suite | Result |
 |---|---|
