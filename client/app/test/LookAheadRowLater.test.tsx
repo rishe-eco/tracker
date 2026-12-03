@@ -15,8 +15,9 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("~/i18n/useAppDate", () => ({ useAppDate: () => ({ calendar }) }));
 vi.mock("@dnd-kit/sortable", () => ({
-  useSortable: () => ({ attributes: {}, listeners: {}, setNodeRef: () => {}, transform: null, transition: undefined, isDragging: false }),
+  useSortable: () => ({ attributes: {}, listeners: {}, setNodeRef: () => {}, setActivatorNodeRef: () => {}, transform: null, transition: undefined, isDragging: false }),
 }));
+vi.mock("~/components/rhythm/ActionRowActions", () => ({ default: () => null }));
 vi.mock("~/components/ui/date-field", () => ({
   DateField: ({ value, onChange, onBlur, onKeyDown, ...rest }: any) => (
     <input data-testid="later" value={value} onChange={(e) => onChange?.({ target: { value: e.target.value } })} onBlur={onBlur} onKeyDown={onKeyDown} aria-label={rest["aria-label"]} />
@@ -41,6 +42,7 @@ function renderRow(pending: string | null = null) {
       onPlan={onPlan}
       onSetTime={() => {}}
       onRemove={() => {}}
+      onDeleted={() => {}}
       band={null}
       pending={pending}
       onRetry={null}

@@ -19,6 +19,7 @@ import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
 import { useTranslation } from "react-i18next";
 import ReviewSettingField, { type ReviewSetting } from "~/components/rhythm/ReviewSettingField";
+import { actionReturnLabel, actionReturnPath } from "./returnState";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -26,10 +27,6 @@ const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 function isValidTime(s: string): boolean {
   return /^\d{2}:\d{2}$/.test(String(s).trim());
 }
-
-type ActionFormReturnState =
-  | { from: "project"; projectId: string }
-  | { from: "goal"; goalId: string; milestoneId?: string };
 
 type ProjectOption = {
   id: string;
@@ -39,33 +36,14 @@ type ProjectOption = {
   tags?: { id: string; name: string; color: string }[];
 };
 
-function getActionFormReturnPath(state: unknown): string {
-  if (state && typeof state === "object" && "from" in state) {
-    const s = state as ActionFormReturnState;
-    if (s.from === "project" && "projectId" in s && s.projectId) return `/activities/project/${s.projectId}`;
-    if (s.from === "goal" && "goalId" in s && s.goalId)
-      return s.milestoneId ? `/activities/goal/${s.goalId}/milestone/${s.milestoneId}` : `/activities/goal/${s.goalId}`;
-  }
-  return "/activities/actions";
-}
-
-function getActionFormBackLabel(state: unknown, t: (k: string) => string): string {
-  if (state && typeof state === "object" && "from" in state) {
-    const s = state as ActionFormReturnState;
-    if (s.from === "project") return `← ${t("actions.backToProject")}`;
-    if (s.from === "goal") return `← ${t("actions.backToGoal")}`;
-  }
-  return `← ${t("actions.backToActions")}`;
-}
-
 export default function ActionForm() {
   const { t } = useTranslation();
   const { fmt } = useAppDate();
   const { id } = useParams();
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const returnTo = getActionFormReturnPath(location.state);
-  const backLabel = getActionFormBackLabel(location.state, t);
+  const returnTo = actionReturnPath(location.state);
+  const backLabel = actionReturnLabel(location.state, t);
   const stateProjectId =
     location.state &&
     typeof location.state === "object" &&

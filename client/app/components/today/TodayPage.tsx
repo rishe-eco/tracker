@@ -1,14 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
+import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, GraduationCap } from "lucide-react";
 import { Skeleton } from "~/components/ui/skeleton";
@@ -29,9 +22,11 @@ import { useAppDate } from "~/i18n/useAppDate";
 import ModuleIntroOverlay from "~/components/onboarding/ModuleIntroOverlay";
 import JournalQuickAdd from "~/components/journals/JournalQuickAdd";
 import { CAPTURED_EVENT, type CapturedEventDetail } from "~/components/capture/events";
-import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
+import CrossOutControl from "~/components/rhythm/CrossOutControl";
 import { useDndAccessibility } from "~/components/rhythm/useDndAccessibility";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
+import ActionRowActions from "~/components/rhythm/ActionRowActions";
+import { rowDragModifiers, useRowDragSensors, vibrateOnPickup } from "~/components/rhythm/rowDrag";
 import SessionLine, { type RhythmStatus } from "./SessionLine";
 import TodayRow, { type TodayRowItem } from "./TodayRow";
 import { groupKeyOf, groupPositions, reorderGroup } from "./dayOrder";
@@ -55,7 +50,6 @@ export default function TodayPage() {
   const [status, setStatus] = useState<RhythmStatus | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [foldOpen, setFoldOpen] = useState(false);
-  const [menuOpenId, setMenuOpenId] = useState<string | null>(null);
   const [skillsDueCount, setSkillsDueCount] = useState(0);
   const [themesToday, setThemesToday] = useState<TimeThemeLike[]>([]);
   const [failedCrossIds, setFailedCrossIds] = useState<Set<string>>(new Set());
@@ -63,9 +57,7 @@ export default function TodayPage() {
   const [orderFailed, setOrderFailed] = useState<{ groupKey: string; newOrderIds: string[]; oldOrderIds: string[] } | null>(null);
   const pendingCrossRef = useRef<Map<string, boolean>>(new Map());
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
-  );
+  const sensors = useRowDragSensors();
   const titleOf = useCallback((id: string) => items?.find((i) => i.action.id === id)?.action.title ?? "", [items]);
   const dndAccessibility = useDndAccessibility(titleOf);
 
@@ -84,6 +76,14 @@ export default function TodayPage() {
     setItems(dayListRes.dayList ?? []);
     setStatus(statusRes.rhythmStatus ?? null);
     return (statusRes.rhythmStatus as RhythmStatus) ?? null;
+  }, [call, todayKey]);
+
+  // A date, time or delete from a row's More menu: read the list again, so a
+  // row moved to another day leaves and a new time sorts into its group.
+  const reloadList = useCallback(() => {
+    call({ query: GET_DAY_LIST, variables: { dateKey: todayKey } }).then((res: any) => {
+      if (res) setItems(res.dayList ?? []);
+    });
   }, [call, todayKey]);
 
   // Load, then gathering in the background (W7): the list shows what it has
@@ -243,7 +243,6 @@ export default function TodayPage() {
       if (swapWith < 0 || swapWith >= groupIds.length) return;
       const reordered = [...groupIds];
       [reordered[idx], reordered[swapWith]] = [reordered[swapWith], reordered[idx]];
-      setMenuOpenId(null);
       applyOrder(groupKey, reordered, groupIds);
     },
     [visibleItems, applyOrder]
@@ -271,17 +270,6 @@ export default function TodayPage() {
     },
     [visibleItems, applyOrder]
   );
-
-  // Dismiss an open Move up/down menu on an outside click.
-  useEffect(() => {
-    if (!menuOpenId) return;
-    function onDocClick(e: MouseEvent) {
-      const target = e.target as Element;
-      if (!target.closest("[data-today-menu-root]")) setMenuOpenId(null);
-    }
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [menuOpenId]);
 
   const retry = () => {
     loadAndGather(() => false);
@@ -347,7 +335,14 @@ export default function TodayPage() {
               onRetry={() => applyOrder(orderFailed.groupKey, orderFailed.newOrderIds, orderFailed.oldOrderIds)}
             />
           )}
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd} accessibility={dndAccessibility}>
+          <DndContext
+            sensors={sensors}
+            modifiers={rowDragModifiers}
+            collisionDetection={closestCenter}
+            onDragStart={vibrateOnPickup}
+            onDragEnd={handleDragEnd}
+            accessibility={dndAccessibility}
+          >
             <SortableContext
               items={visibleItems.map((i) => i.action.id)}
               strategy={verticalListSortingStrategy}
@@ -362,8 +357,8 @@ export default function TodayPage() {
                         item={item}
                         canMoveUp={pos.idx > 0}
                         canMoveDown={pos.idx < pos.size - 1}
-                        menuOpen={menuOpenId === item.action.id}
-                        onToggleMenu={() => setMenuOpenId((cur) => (cur === item.action.id ? null : item.action.id))}
+                        dateKey={todayKey}
+                        onChanged={reloadList}
                         onMove={(dir) => handleMove(item.action.id, dir)}
                         onCrossToggle={() => handleCrossToggle(item)}
                         crossSaveFailed={failedCrossIds.has(item.action.id)}
@@ -384,8 +379,8 @@ export default function TodayPage() {
                         item={item}
                         canMoveUp={idx > 0}
                         canMoveDown={idx < anyTimeVisible.length - 1}
-                        menuOpen={menuOpenId === item.action.id}
-                        onToggleMenu={() => setMenuOpenId((cur) => (cur === item.action.id ? null : item.action.id))}
+                        dateKey={todayKey}
+                        onChanged={reloadList}
                         onMove={(dir) => handleMove(item.action.id, dir)}
                         onCrossToggle={() => handleCrossToggle(item)}
                         crossSaveFailed={failedCrossIds.has(item.action.id)}
@@ -421,12 +416,16 @@ export default function TodayPage() {
                 {crossedItems.map((item) => (
                   <li
                     key={item.action.id}
-                    className="flex items-center gap-3 rounded-md border bg-card px-3 py-2 opacity-70"
+                    className="flex items-center gap-3 rounded-md border bg-card py-1 ps-3 pe-1 opacity-70"
                   >
-                    <CrossOutControl crossed onToggle={() => handleCrossToggle(item)} title={item.action.title} />
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">
-                        <CrossedTitle crossed>{item.action.title}</CrossedTitle>
+                      <div className="text-sm font-medium">
+                        <CrossOutControl
+                          crossed
+                          onToggle={() => handleCrossToggle(item)}
+                          title={item.action.title}
+                          className="truncate"
+                        />
                       </div>
                       {item.action.startTimeOfDay && (
                         <div className="text-xs text-muted-foreground">
@@ -437,6 +436,13 @@ export default function TodayPage() {
                         <NotSavedLine onRetry={() => handleCrossRetry(item.action.id)} />
                       )}
                     </div>
+                    <ActionRowActions
+                      action={item.action}
+                      dateKey={todayKey}
+                      returnState={{ from: "today" }}
+                      onChanged={reloadList}
+                      onDeleted={reloadList}
+                    />
                   </li>
                 ))}
               </ul>

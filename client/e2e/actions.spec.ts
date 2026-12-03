@@ -57,8 +57,9 @@ test("delete action: confirm dialog → item removed from list", async ({ page, 
   await page.goto("/activities/actions");
   await expect(page.getByText("Write tests")).toBeVisible();
 
-  // Click the trash/delete button (sr-only text "Delete")
-  await page.getByRole("button", { name: "Delete" }).click();
+  // Delete is in the row's More menu (feedback item 1)
+  await page.getByRole("button", { name: "More for Write tests" }).click();
+  await page.getByRole("menuitem", { name: "Delete" }).click();
 
   // Confirm the dialog
   await page.getByRole("button", { name: /^Delete$/ }).last().click();

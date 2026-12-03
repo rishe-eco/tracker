@@ -381,8 +381,14 @@ const reachedLookAhead = (extra: any = {}) =>
   baseView([], { dateKey: "2026-11-28", step: "lookAhead", lookBackFinishedAt: "2026-12-01T09:30:00.000Z", ...extra });
 const callNames = () => mockCall.mock.calls.map(([o]) => /(?:mutation|query)\s+(\w+)/.exec(String(o?.query))?.[1]);
 const rowOf = (title: string) => screen.getByText(title).closest("li") as HTMLElement;
-const openMenu = (title: string) =>
-  fireEvent.click(within(rowOf(title)).getByRole("button", { name: new RegExp(`rowMenu.*${title}`) }));
+/** The row's More menu (feedback item 1). */
+const openMore = (title: string) =>
+  fireEvent.click(within(rowOf(title)).getByRole("button", { name: new RegExp(`row\\.moreLabel.*${title}`) }));
+/** More → Date and time: the panel under the row with Move to, Later, No date yet and Time. */
+const openMenu = (title: string) => {
+  openMore(title);
+  fireEvent.click(within(rowOf(title)).getByRole("menuitem", { name: "rhythm.row.dateTime" }));
+};
 
 describe("SessionPage: the look-ahead opens (decisions 1 and 2)", () => {
   beforeEach(() => {
@@ -537,8 +543,8 @@ describe("SessionPage: the days (W23, W24, W27, AC-43, AC-74)", () => {
     render(<SessionPage />);
     await screen.findByText("Stretch");
     failing.add("OrderDay");
-    openMenu("Stretch");
-    fireEvent.click(within(rowOf("Stretch")).getByRole("button", { name: "rhythm.today.moveDown" }));
+    openMore("Stretch");
+    fireEvent.click(within(rowOf("Stretch")).getByRole("menuitem", { name: "rhythm.today.moveDown" }));
     await screen.findByText("rhythm.notSaved.message");
     expect(calls("orderDay")[0][0].variables).toEqual({ dateKey: "2026-12-01", actionIds: ["a2", "a1"] });
     const order = () => screen.getAllByTestId("look-ahead-row").slice(0, 2).map((r) => within(r).getByText(/^(Stretch|Read)$/).textContent);
@@ -552,8 +558,8 @@ describe("SessionPage: the days (W23, W24, W27, AC-43, AC-74)", () => {
   it("Remove sends the removal, the row goes, and Undo in the notice brings it back", async () => {
     render(<SessionPage />);
     await screen.findByText("Stretch");
-    openMenu("Stretch");
-    fireEvent.click(within(rowOf("Stretch")).getByRole("button", { name: "rhythm.session.lookAheadStep.remove" }));
+    openMore("Stretch");
+    fireEvent.click(within(rowOf("Stretch")).getByRole("menuitem", { name: "rhythm.session.lookAheadStep.remove" }));
     await waitFor(() => expect(screen.queryByText("Stretch")).toBeNull());
     expect(calls("removeItem")[0][0].variables).toEqual({ sessionId: "s1", actionId: "a1", removed: true });
     const toast = await screen.findByTestId("session-toast");

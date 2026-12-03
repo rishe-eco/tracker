@@ -1,11 +1,10 @@
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, MoreHorizontal } from "lucide-react";
 import { DateField } from "~/components/ui/date-field";
 import { Input } from "~/components/ui/input";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
+import ActionRowActions from "~/components/rhythm/ActionRowActions";
+import { useSortableRow } from "~/components/rhythm/rowDrag";
 import { useAppDate } from "~/i18n/useAppDate";
 import { cn } from "~/lib/utils";
 import type { LookAheadItem } from "./types";
@@ -19,6 +18,7 @@ type Props = {
   /** A "Later…" date is a day after the shown ones: the next session's day or past it. */
   laterMinKey: string;
   dayLabel: (dateKey: string) => string;
+  /** The date and time panel under the row is open. */
   menuOpen: boolean;
   onToggleMenu: () => void;
   canMoveUp: boolean;
@@ -29,6 +29,8 @@ type Props = {
   /** An "HH:mm", or null to clear the time. */
   onSetTime: (time: string | null) => void;
   onRemove: () => void;
+  /** A delete from the More menu saved: the view is read again. */
+  onDeleted: () => void;
   /** Tailwind classes of the Time Theme band this row's start time falls in (D-14), if any. */
   band: string | null;
   /** What was last chosen for the row's day while its save is out or has failed: a day key or "none". */
@@ -37,12 +39,17 @@ type Props = {
   onRetry: (() => void) | null;
 };
 
+// Presses inside the panel are the panel's: they never pick the row up.
+const stop = (e: SyntheticEvent) => e.stopPropagation();
+
 /**
- * One look-ahead row (build plan §5 SR7, W23, W24, W27): Today's row without
- * its cross-out control, a drag handle, and a "⋯" that opens Move to, Order,
- * Time and Remove under the row. The panel is part of the row's flow, not a
- * floating menu, so it can't run off a narrow screen. A row keeps where it is
- * until its save lands, and a failed save says so under it.
+ * One look-ahead row (build plan §5 SR7, W23, W24, W27; feedback items 1 and
+ * 2): Today's row without its cross-out, View and More on the right, and the
+ * whole row as the drag handle. More's "Date and time" opens Move to, Later,
+ * No date yet and Time under the row; the panel is part of the row's flow, not
+ * a floating menu, so it can't run off a narrow screen. Move up, Move down,
+ * Note, Remove and Delete are in More itself. A row keeps where it is until
+ * its save lands, and a failed save says so under it.
  */
 export default function LookAheadRow({
   item,
@@ -58,13 +65,14 @@ export default function LookAheadRow({
   onPlan,
   onSetTime,
   onRemove,
+  onDeleted,
   band,
   pending,
   onRetry,
 }: Props) {
   const { t } = useTranslation();
   const { action, overlaps } = item;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: action.id });
+  const { ref, style, rowProps, rowClassName, isDragging } = useSortableRow(action.id);
   const [laterOpen, setLaterOpen] = useState(false);
   const { calendar } = useAppDate();
   // "Later…" keeps a draft in Gregorian mode: the native date input fires a
@@ -102,10 +110,12 @@ export default function LookAheadRow({
 
   return (
     <li
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
+      ref={ref}
+      style={style}
+      {...rowProps}
       data-testid="look-ahead-row"
-      className={cn("relative rounded-md border bg-card", band, isDragging && "z-10 opacity-50")}
+      data-dragging={isDragging || undefined}
+      className={cn("relative rounded-md border bg-card", band, rowClassName)}
     >
       {overlaps && (
         <span
@@ -115,16 +125,7 @@ export default function LookAheadRow({
           className="absolute inset-y-1 start-0 w-1 rounded-s bg-amber-500"
         />
       )}
-      <div className="flex items-center gap-1 px-1 py-1">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          aria-label={t("rhythm.today.orderHandle", { title: action.title })}
-          className="inline-flex min-h-11 min-w-11 shrink-0 touch-none cursor-grab items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground active:cursor-grabbing"
-        >
-          <GripVertical className="size-4" aria-hidden />
-        </button>
+      <div className="flex min-h-11 items-center gap-1 py-1 ps-3 pe-1">
         <div className="min-w-0 flex-1">
           <div className="break-words text-sm font-medium">{action.title}</div>
           {(action.startTimeOfDay || sourceLabel) && (
@@ -134,20 +135,28 @@ export default function LookAheadRow({
             </div>
           )}
         </div>
-        <button
-          type="button"
-          aria-label={t("rhythm.session.lookAheadStep.rowMenu", { title: action.title })}
-          aria-expanded={menuOpen}
-          className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
-          onClick={onToggleMenu}
-        >
-          <MoreHorizontal className="size-4" aria-hidden />
-        </button>
+        <ActionRowActions
+          action={action}
+          dateKey={dateKey}
+          returnState={{ from: "session" }}
+          onDateTime={onToggleMenu}
+          onDeleted={onDeleted}
+          onMoveUp={canMoveUp ? () => onMove("up") : undefined}
+          onMoveDown={canMoveDown ? () => onMove("down") : undefined}
+          extraItems={[{ key: "remove", label: t("rhythm.session.lookAheadStep.remove"), onSelect: onRemove }]}
+        />
       </div>
       {onRetry && <NotSavedLine className="px-3 pb-1.5" onRetry={onRetry} />}
 
       {menuOpen && (
-        <div data-testid="look-ahead-row-panel" className="space-y-3 border-t px-3 py-3">
+        <div
+          data-testid="look-ahead-row-panel"
+          className="space-y-3 border-t px-3 py-3"
+          onPointerDown={stop}
+          onMouseDown={stop}
+          onTouchStart={stop}
+          onKeyDown={stop}
+        >
           <div className="space-y-1">
             <p className="text-xs font-medium text-muted-foreground">{t("rhythm.session.lookAheadStep.moveTo")}</p>
             <div className="flex flex-wrap gap-2">
@@ -183,24 +192,6 @@ export default function LookAheadRow({
             )}
           </div>
 
-          {(canMoveUp || canMoveDown) && (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">{t("rhythm.session.lookAheadStep.order")}</p>
-              <div className="flex flex-wrap gap-2">
-                {canMoveUp && (
-                  <button type="button" className={step} onClick={() => onMove("up")}>
-                    {t("rhythm.today.moveUp")}
-                  </button>
-                )}
-                {canMoveDown && (
-                  <button type="button" className={step} onClick={() => onMove("down")}>
-                    {t("rhythm.today.moveDown")}
-                  </button>
-                )}
-              </div>
-            </div>
-          )}
-
           <div className="space-y-1">
             <p className="text-xs font-medium text-muted-foreground">{t("rhythm.session.lookAheadStep.time")}</p>
             <Input
@@ -217,8 +208,8 @@ export default function LookAheadRow({
             />
           </div>
 
-          <button type="button" className={cn(step, "font-medium")} onClick={onRemove}>
-            {t("rhythm.session.lookAheadStep.remove")}
+          <button type="button" className={cn(step, "font-medium")} onClick={onToggleMenu}>
+            {t("rhythm.row.close")}
           </button>
         </div>
       )}

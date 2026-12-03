@@ -178,9 +178,9 @@ describe("ActionPreview delete", () => {
     const onDelete = vi.fn();
     renderAction({ action: makeAction(), onDelete });
 
-    // Click the Trash2 delete button (sr-only text = t("common.delete"))
-    const deleteBtn = screen.getByRole("button", { name: "common.delete" });
-    fireEvent.click(deleteBtn);
+    // Delete is in the row's More menu (feedback item 1).
+    fireEvent.click(screen.getByRole("button", { name: "rhythm.row.moreLabel" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "rhythm.row.delete" }));
 
     // ConfirmDialog mock renders confirm button when open=true
     const confirmBtn = await screen.findByText("confirm-delete");

@@ -210,11 +210,11 @@ describe("FocusPeriodForm (spec §4.4, plan PD-8)", () => {
 
 const dayText = (n: number) => `${day(n)}T00:00:00.000Z`;
 
-/** The row's day button — the one button in it with visible text (the cross-out control has none). */
-const dayButtonOf = (title: string) =>
-  within(screen.getByText(title).closest("li")!)
-    .getAllByRole("button")
-    .find((b) => b.textContent !== "")!;
+/** Opens the row's More menu and picks Date and time: the reschedule popover (feedback item 1). */
+const openDateTime = (title: string) => {
+  fireEvent.click(screen.getByRole("button", { name: `rhythm.row.moreLabel {"title":"${title}"}` }));
+  fireEvent.click(screen.getByRole("menuitem", { name: "rhythm.row.dateTime" }));
+};
 
 /** The row's cross-out control, by its aria-label (the mocked t() embeds key + opts). */
 const crossControlOf = (title: string) =>
@@ -231,14 +231,16 @@ describe("Row actions (spec §4.4)", () => {
     overview.active = period({ projects });
   };
 
-  it("keeps the cross-out control and day button out of the title's link, and the day button only opens the popover (AC-16)", async () => {
+  it("the title crosses, the day is text, and More's Date and time only opens the popover (AC-16, feedback item 1)", async () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
     expect(crossControlOf("Fix login").closest("a")).toBeNull();
-    const day2 = dayButtonOf("Draft invite");
-    expect(day2.closest("a")).toBeNull();
-    fireEvent.click(day2);
+    expect(crossControlOf("Fix login")).toHaveTextContent("Fix login");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+    const row = screen.getByText("Draft invite").closest("li")!;
+    expect(within(row).getByTestId("focus-row-day").tagName).toBe("SPAN");
+    openDateTime("Draft invite");
     expect(screen.getByTestId("focus-reschedule-a2")).not.toBeNull();
     expect(callsTo("mutation")).toHaveLength(0);
   });
@@ -318,7 +320,7 @@ describe("Row actions (spec §4.4)", () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Draft invite")).not.toBeNull());
-    fireEvent.click(dayButtonOf("Draft invite"));
+    openDateTime("Draft invite");
 
     const popover = within(screen.getByTestId("focus-reschedule-a2"));
     const save = () => popover.getByText("focus.save").closest("button")!;
@@ -344,7 +346,7 @@ describe("Row actions (spec §4.4)", () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Draft invite")).not.toBeNull());
-    fireEvent.click(dayButtonOf("Draft invite"));
+    openDateTime("Draft invite");
     const popover = within(screen.getByTestId("focus-reschedule-a2"));
     fireEvent.click(popover.getByTestId("pick-day"));
     fireEvent.change(screen.getByTestId("focus-reschedule-a2").querySelector("input")!, { target: { value: "30" } });
@@ -357,7 +359,7 @@ describe("Row actions (spec §4.4)", () => {
     activeWith([project("p1", "Beta launch", four())]);
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
-    fireEvent.click(dayButtonOf("Fix login"));
+    openDateTime("Fix login");
     expect(screen.getByTestId("focus-reschedule-a1").querySelector("input")).toBeNull(); // no minutes asked
     fireEvent.click(screen.getByTestId("pick-day"));
     fireEvent.click(screen.getByText("focus.save"));
@@ -366,7 +368,7 @@ describe("Row actions (spec §4.4)", () => {
 
     // The popover closes on save; reopen it and clear the day.
     await waitFor(() => expect(screen.queryByTestId("focus-reschedule-a1")).toBeNull());
-    fireEvent.click(dayButtonOf("Fix login"));
+    openDateTime("Fix login");
     fireEvent.click(screen.getByText("focus.clearDay"));
     await waitFor(() => expect(callsTo("UpdateAction")).toHaveLength(2));
     expect(callsTo("UpdateAction")[1][0].variables).toEqual({ id: "a1", tbd: null });

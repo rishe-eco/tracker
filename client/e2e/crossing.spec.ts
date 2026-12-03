@@ -55,17 +55,19 @@ test("Focus: crossing an action moves it to today, keeps the row, and shows the 
 
   await authenticate(page);
   await page.goto("/focus");
-  await expect(page.getByRole("link", { name: "Fix login" })).toBeVisible();
+  // Feedback item 1: the title is the control; View opens the action.
+  await expect(page.getByRole("button", { name: "Cross out Fix login" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Fix login" })).toHaveCount(0);
 
   const control = page.getByTestId("cross-out-control").first();
   await expect(control).toHaveAttribute("aria-pressed", "false"); // AC-17: not a checkbox role
   await control.click();
 
-  // AC-21: the row's own title link never fired a navigation.
+  // AC-21: crossing never navigates.
   await expect(page).toHaveURL(/\/focus$/);
   await expect(control).toHaveAttribute("aria-pressed", "true");
   // AC-75: the row stays, progress is unaffected by crossing, and the quiet line shows.
-  await expect(page.getByRole("link", { name: "Fix login" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Uncross Fix login" })).toBeVisible();
   await expect(page.getByText(/actions done/i)).toContainText("0");
   await expect(page.getByText("Moves at your next session")).toBeVisible();
   await expect(page.getByTestId("focus-undo-toast")).toContainText("Crossed out: Fix login");

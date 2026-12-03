@@ -5,27 +5,23 @@ import { cn } from "~/lib/utils";
 type ControlProps = {
   crossed: boolean;
   onToggle: () => void;
-  /** The row's own title — the control's accessible name. */
+  /** The row's own title: what the button shows, and part of its accessible name. */
   title: string;
   disabled?: boolean;
+  /** On the title inside the button (`truncate`, `line-clamp-1`), never on the button: its overflow would clip the hit area. */
   className?: string;
 };
 
 /**
- * The square control that crosses an action out, everywhere (build plan §5
- * SR1, W26): filled when crossed, `aria-pressed`, labelled by the row's own
- * title. The click is stopped here rather than left to each caller to
- * remember — a row this sits in may be, or become, a link (AC-21), and every
- * caller gets the guard for free.
- *
- * Visually a `size-4` square, like the checkbox's slot it replaces — but
- * PD-16 wants a 44×44 px hit area regardless, so a `::before` extends the
- * tappable zone 15 px past the 14 px padding box (1 px border: 14 + 15 + 15 = 44; 14 gave 42)
- * without widening what the eye sees. The 15 px trailing bleed would
- * otherwise sit under whatever a row places right next to the control (a
- * title, usually a link) — later in paint order, so it would win every tap
- * there — hence the built-in trailing margin, bigger than the bleed, rather
- * than leaving every caller to remember the clearance.
+ * The row's title, as the control that crosses it out (feedback item 1,
+ * replacing SR1's square, W26): a tap crosses, a second tap uncrosses. It is
+ * `aria-pressed` and named "Cross out <title>" / "Uncross <title>", so the
+ * visible title stays inside the name. The click is stopped here rather than
+ * left to each caller to remember: a row this sits in may be, or become, a
+ * link (AC-21). It spans its column, and a `::before` reaches 8 px above and
+ * below the 28 px line, for PD-16's 44 px hit area without a taller row. The
+ * title wraps or truncates as the caller's `className` says, on an inner span:
+ * `overflow: hidden` on the button itself would clip that `::before`.
  */
 export default function CrossOutControl({ crossed, onToggle, title, disabled, className }: ControlProps) {
   const { t } = useTranslation();
@@ -40,12 +36,12 @@ export default function CrossOutControl({ crossed, onToggle, title, disabled, cl
         e.stopPropagation();
         onToggle();
       }}
-      className={cn(
-        "relative me-4 size-4 shrink-0 rounded-[4px] border shadow-xs transition-colors before:absolute before:-inset-[15px] before:content-[''] disabled:cursor-not-allowed disabled:opacity-50",
-        crossed ? "border-primary bg-primary" : "border-input bg-transparent hover:bg-muted",
-        className
-      )}
-    />
+      className="relative -my-1 block w-full min-w-0 rounded py-1 text-start before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed"
+    >
+      <span className={cn("block", className)}>
+        <CrossedTitle crossed={crossed}>{title}</CrossedTitle>
+      </span>
+    </button>
   );
 }
 

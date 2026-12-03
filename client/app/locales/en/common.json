@@ -228,6 +228,9 @@
     "backToProject": "Back to Project",
     "backToGoal": "Back to Goal",
     "backToActions": "Back to Actions",
+    "backToToday": "Back to Today",
+    "backToFocus": "Back to Focus",
+    "backToSession": "Back to the session",
     "optional": "optional",
     "projectBadge": "Project: {{title}}",
     "goalBadge": "Goal: {{title}}",
@@ -2542,6 +2545,22 @@
       "movedToast": "Moved to today and crossed out",
       "movesAtNextSession": "Moves at your next session"
     },
+    "row": {
+      "view": "View",
+      "viewLabel": "View {{title}}",
+      "more": "More",
+      "moreLabel": "More for {{title}}",
+      "dateTime": "Date and time",
+      "note": "Note",
+      "delete": "Delete",
+      "dateTimeTitle": "Date and time for {{title}}",
+      "date": "Date",
+      "noDate": "No date",
+      "time": "Time",
+      "timeHint": "Optional. Leave it empty for any time of the day.",
+      "timeOnly": "This one comes from a routine or an interval, so only its time changes here.",
+      "close": "Close"
+    },
     "today": {
       "session": {
         "first": "Plan your next days",
@@ -2563,12 +2582,10 @@
       "overlapsLabel": "Overlaps",
       "crossedOutFold": "Crossed out",
       "moveUp": "Move up",
-      "moveDown": "Move down",
-      "orderHandle": "Reorder {{title}}"
+      "moveDown": "Move down"
     },
     "dnd": {
-      "instructions": "Press Enter on a handle to open Move up and Move down. Dragging works by pointer.",
-      "instructionsMenu": "Dragging works by pointer. From the keyboard, open the row's More menu: Move up and Move down are under Order.",
+      "instructions": "To move a row, hold it for a moment, then drag it up or down. From the keyboard, focus the row, press Space, move it with the arrow keys and press Space again. The row's More menu also has Move up and Move down.",
       "pickedUp": "Picked up {{title}}.",
       "movedOver": "Moving {{title}}.",
       "dropped": "Dropped {{title}}.",
@@ -2631,11 +2648,9 @@
         "letAllGo": "Let them all go",
         "letGone": "let go",
         "letGoToast": "Let them go.",
-        "rowMenu": "More for {{title}}",
         "moveTo": "Move to",
         "later": "Later…",
         "laterLabel": "Date",
-        "order": "Order",
         "time": "Time",
         "timeLabel": "Time for {{title}}",
         "remove": "Remove",

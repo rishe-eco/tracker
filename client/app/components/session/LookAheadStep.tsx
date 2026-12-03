@@ -1,13 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  DndContext,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
+import { DndContext, closestCenter, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { ChevronDown, ChevronRight, Plus } from "lucide-react";
 import { Button } from "~/components/ui/button";
@@ -29,6 +22,7 @@ import CaptureSheet, { type CapturedInfo } from "~/components/capture/CaptureShe
 import { CAPTURED_EVENT, type CapturedEventDetail } from "~/components/capture/events";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import { useDndAccessibility } from "~/components/rhythm/useDndAccessibility";
+import { rowDragModifiers, useRowDragSensors, vibrateOnPickup } from "~/components/rhythm/rowDrag";
 import { groupKeyOf, groupPositions, reorderGroup } from "~/components/today/dayOrder";
 import { addDaysToDateKey, parseDateOnly } from "~/utils/dateUtils";
 import { useAppDate } from "~/i18n/useAppDate";
@@ -103,12 +97,12 @@ export default function LookAheadStep({ sessionId, todayKey, onDone }: Props) {
   const shownMarked = useRef(new Set<LookAheadBlock>());
   const toastId = useRef(0);
 
-  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { delay: 150, tolerance: 5 } }));
+  const sensors = useRowDragSensors();
   const titleOf = useCallback(
     (id: string) => view?.days.flatMap((d) => d.items).find((i) => i.action.id === id)?.action.title ?? "",
     [view]
   );
-  const dndAccessibility = useDndAccessibility(titleOf, "row");
+  const dndAccessibility = useDndAccessibility(titleOf);
 
   const readView = useCallback(async (): Promise<LookAheadView | null> => {
     const res = await call({ query: GET_RHYTHM_LOOK_AHEAD, variables: { sessionId, todayKey } });
@@ -446,6 +440,7 @@ export default function LookAheadStep({ sessionId, todayKey, onDone }: Props) {
         onPlan={(dateKey) => planItem(item.action.id, dateKey ?? "none", { dateKey })}
         onSetTime={(time) => planItem(item.action.id, null, { dateKey: day.dateKey, startTimeOfDay: time })}
         onRemove={() => removeItem(item)}
+        onDeleted={reload}
         band={theme ? tagColorClasses(theme.tags[0]?.color).band : null}
         pending={rowPending[item.action.id] ?? null}
         onRetry={rowFailed[item.action.id] ?? null}
@@ -562,7 +557,14 @@ export default function LookAheadStep({ sessionId, todayKey, onDone }: Props) {
       {gatherFailed ? (
         retryLine("look-ahead-days-error", t("rhythm.session.lookAheadStep.daysLoadError"), open)
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd} accessibility={dndAccessibility}>
+        <DndContext
+          sensors={sensors}
+          modifiers={rowDragModifiers}
+          collisionDetection={closestCenter}
+          onDragStart={vibrateOnPickup}
+          onDragEnd={onDragEnd}
+          accessibility={dndAccessibility}
+        >
           <div className="space-y-6">
             {view.days.map(renderDay)}
             {busy && <Skeleton className="h-12 w-full rounded-md" aria-hidden />}

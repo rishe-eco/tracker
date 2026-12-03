@@ -2,8 +2,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { DateField } from "~/components/ui/date-field";
 import { Label } from "~/components/ui/label";
-import { ConfirmDialog } from "~/components/ui/confirm-dialog";
-import { Pencil, Settings, Trash2, MoreVertical, Info, StickyNote, CalendarClock } from "lucide-react";
+import { Pencil, Info, CalendarClock } from "lucide-react";
 import type { Action } from "./ActionsListPage";
 // `format` here only ever builds the Gregorian `min` attribute for a date
 // input; everything a person reads goes through `fmt` from `useAppDate`.
@@ -12,19 +11,15 @@ import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { useAppDate } from "~/i18n/useAppDate";
 import { Badge } from "../ui/badge";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router";
 import { useEffect, useState, useRef } from "react";
 import { useApi } from "~/api/useApi";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
 import { useRetryableSave } from "~/utils/useRetryableSave";
-import {
-  DELETE_ACTION,
-  SET_CROSSED,
-  POSTPONE_ACTION,
-} from "~/api/queries";
-import NotesModal from "~/components/notes/NotesModal";
+import { SET_CROSSED, POSTPONE_ACTION } from "~/api/queries";
 import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
+import ActionRowActions from "~/components/rhythm/ActionRowActions";
+import type { ActionReturnState } from "./returnState";
 
 /** Action with optional today-module fields (project, goal, milestone, estimatedTimeMinutes, startTimeOfDay). */
 export type ActionWithTodayFields = Action & {
@@ -37,9 +32,7 @@ export type ActionWithTodayFields = Action & {
   estimatedTimeMinutes?: number | null;
 };
 
-export type ActionPreviewReturnState =
-  | { from: "project"; projectId: string }
-  | { from: "goal"; goalId: string; milestoneId?: string };
+export type ActionPreviewReturnState = ActionReturnState;
 
 interface ActionPreviewProps {
   action: Action | ActionWithTodayFields;
@@ -64,7 +57,6 @@ export default function ActionPreview({
 }: ActionPreviewProps) {
   const { t } = useTranslation();
   const { fmt } = useAppDate();
-  const navigate = useNavigate();
   // The square control's own state (SR1): crossed for today, not `done` —
   // `done` moves only through the look-back (§6 "The `done` invariant").
   const [crossed, setCrossed] = useState(Boolean((action as any).crossedPending));
@@ -83,8 +75,6 @@ export default function ActionPreview({
   } = useRetryableSave<{
     setCrossed: { action: { crossedPending?: boolean | null }; moved: boolean };
   }>();
-  const [notesOpen, setNotesOpen] = useState(false);
-  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [postponeModalOpen, setPostponeModalOpen] = useState(false);
   const [postponeDate, setPostponeDate] = useState("");
   const [infoBalloonOpen, setInfoBalloonOpen] = useState(false);
@@ -92,13 +82,14 @@ export default function ActionPreview({
   const infoRef = useRef<HTMLDivElement>(null);
   const { call } = useApi();
   const { submitting: postponing, run: runPostpone } = useSubmitGuard();
-  const { submitting: deleting, run: runDelete } = useSubmitGuard();
   const minDate = format(new Date(), "yyyy-MM-dd");
   const showInfoBalloon = infoBalloonOpen || infoHover;
-  // Several parents render this row without an onRefetch, so a postpone would
-  // otherwise leave the old date on screen. Track the new one locally.
+  // Several parents render this row without an onRefetch, so a postpone or a
+  // date change would otherwise leave the old date on screen. Track the new
+  // one locally; "" is a date cleared from the More menu.
   const [tbdOverride, setTbdOverride] = useState<string | null>(null);
-  const effectiveTbd = tbdOverride ?? action.tbd;
+  const [timeOverride, setTimeOverride] = useState<string | null | undefined>(undefined);
+  const effectiveTbd = tbdOverride === "" ? null : tbdOverride ?? action.tbd;
 
   // tbd is typed as Date on Action but arrives from the API as a string, and the
   // local override is a "yyyy-MM-dd" string — so accept both here.
@@ -136,6 +127,7 @@ export default function ActionPreview({
   // Drop the local date once the row is replaced or the parent refetches.
   useEffect(() => {
     setTbdOverride(null);
+    setTimeOverride(undefined);
   }, [action.id, action.tbd]);
 
   useEffect(() => {
@@ -181,10 +173,6 @@ export default function ActionPreview({
               : "";
   const statusLabel = statusKey ? t(statusKey) : status;
   const tbdDisplay = formatTbd(effectiveTbd) === "No Date" ? t("actions.statusNoDate") : formatTbd(effectiveTbd);
-
-  const handleManage = () => {
-    navigate(`/activities/action/${action.id}`, { state: returnTo ?? undefined });
-  };
 
   const applyCrossResult = (
     res: { setCrossed: { action: { crossedPending?: boolean | null }; moved: boolean } } | null,
@@ -260,21 +248,6 @@ export default function ActionPreview({
     });
   };
 
-  const handleDelete = async () => {
-    await runDelete(async () => {
-      try {
-        await call({
-          query: DELETE_ACTION,
-          variables: { id: action.id },
-        });
-        onDelete?.(action.id ?? '');
-      } catch (err) {
-        console.error("Delete failed", err);
-      }
-    });
-  };
-  
-
   // Shared by both variants: the today row's "Postpone" menu item and the list
   // row's quick reschedule button on ignored actions.
   const postponeModal = postponeModalOpen && (
@@ -324,6 +297,7 @@ export default function ActionPreview({
   const canCross = action.actionFate == null && (action as any).reviewSetting !== "justToKnow";
 
   const otherAction = action as ActionWithTodayFields;
+  const startTime = timeOverride !== undefined ? timeOverride : otherAction.startTimeOfDay ?? null;
   const parentLabelOther =
     otherAction.milestone?.title
       ? t("actions.milestoneBadge", { title: otherAction.milestone.title })
@@ -340,7 +314,6 @@ export default function ActionPreview({
       className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-md border px-4 py-2 shadow-sm relative"
     >
       <div className="flex items-center gap-3 min-w-0 flex-1 basis-24">
-        {canCross && <CrossOutControl crossed={crossed} onToggle={handleToggle} title={action.title} />}
         <div ref={infoRef} className="min-w-0 flex-1 flex items-center gap-1.5">
           <button
             type="button"
@@ -362,21 +335,27 @@ export default function ActionPreview({
                 {otherAction.estimatedTimeMinutes != null && otherAction.estimatedTimeMinutes > 0 && (
                   <div>{t("actions.estimatedMin", { min: otherAction.estimatedTimeMinutes })}</div>
                 )}
-                {otherAction.startTimeOfDay && (
-                  <div>{t("today.timeToDo")}: {otherAction.startTimeOfDay}</div>
+                {startTime && (
+                  <div>{t("today.timeToDo")}: {startTime}</div>
                 )}
                 {parentLabelOther && (
                   <div className="text-muted-foreground">{parentLabelOther}</div>
                 )}
-                {!otherAction.estimatedTimeMinutes && !otherAction.startTimeOfDay && !parentLabelOther && (
+                {!otherAction.estimatedTimeMinutes && !startTime && !parentLabelOther && (
                   <div className="text-muted-foreground">{t("actions.noOtherDetails")}</div>
                 )}
               </div>
             </div>
           )}
           <div className="min-w-0">
-            <div className="font-medium text-sm line-clamp-1">
-              <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
+            <div className="font-medium text-sm">
+              {canCross ? (
+                <CrossOutControl crossed={crossed} onToggle={handleToggle} title={action.title} className="line-clamp-1" />
+              ) : (
+                <div className="line-clamp-1">
+                  <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
+                </div>
+              )}
             </div>
             <div className="text-xs text-muted-foreground flex items-center gap-2 flex-wrap">
               {tbdDisplay}
@@ -385,6 +364,7 @@ export default function ActionPreview({
                   you usually want here is to give it a new one. */}
               {status === "Ignored" && (
                 <Button
+                  type="button"
                   variant="outline"
                   size="sm"
                   className="h-6 gap-1 px-2 text-xs"
@@ -400,42 +380,21 @@ export default function ActionPreview({
         </div>
       </div>
 
-      <div className="flex items-center gap-1 shrink-0">
-        <Button variant="ghost" size="icon" onClick={() => setNotesOpen(true)}>
-          <StickyNote className="h-4 w-4" />
-          <span className="sr-only">{t("notes.openNotes")}</span>
-        </Button>
-        <Button variant="ghost" size="icon" onClick={handleManage}>
-          <Settings className="h-4 w-4" />
-          <span className="sr-only">{t("goalManage.manage")}</span>
-        </Button>
-        <Button variant="ghost" size="icon" onClick={() => setDeleteConfirmOpen(true)}>
-          <Trash2 className="h-4 w-4" />
-          <span className="sr-only">{t("common.delete")}</span>
-        </Button>
-      </div>
+      <ActionRowActions
+        action={{ id: action.id ?? "", title: action.title, tbd: effectiveTbd, startTimeOfDay: startTime }}
+        returnState={returnTo}
+        onChanged={({ dateKey, time }) => {
+          setTbdOverride(dateKey ?? "");
+          setTimeOverride(time);
+          onRefetch?.();
+          onReschedule?.();
+        }}
+        onDeleted={(id) => onDelete?.(id)}
+      />
     </div>
     {crossSaveFailed && <NotSavedLine onRetry={handleCrossRetry} />}
     {movedToast && <p role="status" className="text-xs text-muted-foreground">{t("rhythm.crossOut.movedToast")}</p>}
     {postponeModal}
-    {notesOpen && (
-      <NotesModal
-        entityType="action"
-        entityId={action.id ?? ""}
-        entityTitle={action.title}
-        onClose={() => setNotesOpen(false)}
-      />
-    )}
-    <ConfirmDialog
-      open={deleteConfirmOpen}
-      onOpenChange={(open) => !open && setDeleteConfirmOpen(false)}
-      title={t("actions.deleteActionTitle")}
-      description={t("actions.cannotUndo")}
-      confirmLabel={t("actions.delete")}
-      variant="destructive"
-      onConfirm={handleDelete}
-      confirmLoading={deleting}
-    />
     </>
   );
 }

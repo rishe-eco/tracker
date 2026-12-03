@@ -1,8 +1,8 @@
 /**
- * The square control that crosses an action out, everywhere (build plan §5
- * SR1, W26): filled state, aria-pressed, no navigation in a link row
- * (AC-21), and the reduced-motion override on the struck-through title
- * (AC-22) — proven here rather than browser-driven, per the card.
+ * The control that crosses an action out, everywhere (build plan §5 SR1,
+ * W26): since feedback item 1 it is the row's title itself — aria-pressed,
+ * no navigation in a link row (AC-21), and the reduced-motion override on the
+ * struck-through title (AC-22) — proven here rather than browser-driven.
  */
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
@@ -16,23 +16,29 @@ vi.mock("react-i18next", () => ({
 }));
 
 describe("CrossOutControl", () => {
-  it("is unfilled and labelled to cross when not crossed", () => {
+  it("shows the title as the button's own text", () => {
+    render(<CrossOutControl crossed={false} onToggle={() => {}} title="Buy milk" />);
+    expect(screen.getByRole("button")).toHaveTextContent("Buy milk");
+  });
+
+  it("is not pressed and labelled to cross when not crossed", () => {
     render(<CrossOutControl crossed={false} onToggle={() => {}} title="Buy milk" />);
     const button = screen.getByRole("button", { pressed: false });
     expect(button).toHaveAttribute("aria-label", 'rhythm.crossOut.cross {"title":"Buy milk"}');
   });
 
-  it("is filled and labelled to uncross when crossed", () => {
+  it("is pressed and labelled to uncross when crossed", () => {
     render(<CrossOutControl crossed={true} onToggle={() => {}} title="Buy milk" />);
     const button = screen.getByRole("button", { pressed: true });
     expect(button).toHaveAttribute("aria-label", 'rhythm.crossOut.uncross {"title":"Buy milk"}');
   });
 
-  it("calls onToggle when clicked", () => {
+  it("calls onToggle on each tap: one crosses, the next uncrosses", () => {
     const onToggle = vi.fn();
     render(<CrossOutControl crossed={false} onToggle={onToggle} title="Buy milk" />);
     fireEvent.click(screen.getByRole("button"));
-    expect(onToggle).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole("button"));
+    expect(onToggle).toHaveBeenCalledTimes(2);
   });
 
   it("stops the click reaching an ancestor row that is also a link (AC-21)", () => {

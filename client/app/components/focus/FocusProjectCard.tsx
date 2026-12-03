@@ -6,6 +6,7 @@ import { Progress } from "~/components/ui/progress";
 import { useAppDate } from "~/i18n/useAppDate";
 import { parseDateOnly } from "~/utils/dateUtils";
 import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
+import ActionRowActions from "~/components/rhythm/ActionRowActions";
 import {
   NEXT_ACTIONS_SHOWN,
   hasCrossedPending,
@@ -20,8 +21,10 @@ type Props = {
   project: FocusProject;
   /** Crosses or uncrosses an action (SR1). Without it the control renders disabled. */
   onToggleCrossed?: (action: FocusAction, crossed: boolean) => void;
-  /** Opens the reschedule popover for an action (B3). Without it the day is plain text. */
+  /** Opens the reschedule popover for an action (B3), from the row's More menu. */
   onDayClick?: (action: FocusAction) => void;
+  /** A delete from the row's More menu saved: the page reads the period again. */
+  onChanged?: () => void;
   /** Rendered directly under a row — the reschedule popover's slot (B3). */
   renderBelowRow?: (action: FocusAction) => ReactNode;
   /** Opens the inline add form (B3). Without it "+ Action" isn't offered. */
@@ -35,15 +38,17 @@ type Props = {
 /**
  * One project in a focus period (spec §4.3; wireframes plate 1).
  *
- * Each row has three controls, each with exactly one effect — the checkbox
- * completes, the day button reschedules, the title opens the action — and
- * none is nested inside another (AC-16). No status badge: Tracker's
- * "Ignored" badge would read as a nag here (spec decision 12).
+ * Each row (feedback item 1): the title crosses the action out, the day is
+ * shown as text, View opens the action and More holds the rest (Date and
+ * time opens the reschedule popover, Note, Delete). Each control has exactly
+ * one effect and none is nested inside another (AC-16). No status badge:
+ * Tracker's "Ignored" badge would read as a nag here (spec decision 12).
  */
 export default function FocusProjectCard({
   project,
   onToggleCrossed,
   onDayClick,
+  onChanged,
   renderBelowRow,
   onAddAction,
   addForm,
@@ -107,33 +112,31 @@ export default function FocusProjectCard({
           {shown.map((a) => (
             <li key={a.id}>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1 py-1.5 text-sm">
-                {a.reviewSetting !== "justToKnow" && (
-                  <CrossOutControl
-                    crossed={Boolean(a.crossedPending)}
-                    disabled={!onToggleCrossed}
-                    onToggle={() => onToggleCrossed?.(a, !a.crossedPending)}
-                    title={a.title}
-                  />
-                )}
-                <Link to={`/activities/action/${a.id}`} className="min-w-0 flex-1 basis-16 truncate hover:underline">
-                  <CrossedTitle crossed={Boolean(a.crossedPending)}>{a.title}</CrossedTitle>
-                </Link>
-                {onDayClick ? (
-                  <button
-                    type="button"
-                    className="shrink-0 rounded border px-1.5 py-0.5 text-xs text-muted-foreground hover:bg-muted"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDayClick(a);
-                    }}
-                  >
-                    {a.tbd ? fmt(parseDateOnly(a.tbd), "weekdayShortDayMonth") : t("focus.noDay")}
-                  </button>
-                ) : (
-                  <span className="shrink-0 rounded border px-1.5 py-0.5 text-xs text-muted-foreground">
-                    {a.tbd ? fmt(parseDateOnly(a.tbd), "weekdayShortDayMonth") : t("focus.noDay")}
-                  </span>
-                )}
+                <div className="min-w-0 flex-1 basis-16">
+                  {a.reviewSetting !== "justToKnow" ? (
+                    <CrossOutControl
+                      crossed={Boolean(a.crossedPending)}
+                      disabled={!onToggleCrossed}
+                      onToggle={() => onToggleCrossed?.(a, !a.crossedPending)}
+                      title={a.title}
+                      className="truncate"
+                    />
+                  ) : (
+                    <div className="truncate">
+                      <CrossedTitle crossed={Boolean(a.crossedPending)}>{a.title}</CrossedTitle>
+                    </div>
+                  )}
+                </div>
+                <span data-testid="focus-row-day" className="shrink-0 rounded border px-1.5 py-0.5 text-xs text-muted-foreground">
+                  {a.tbd ? fmt(parseDateOnly(a.tbd), "weekdayShortDayMonth") : t("focus.noDay")}
+                </span>
+                <ActionRowActions
+                  action={a}
+                  returnState={{ from: "focus" }}
+                  onDateTime={onDayClick ? () => onDayClick(a) : undefined}
+                  onChanged={onChanged}
+                  onDeleted={onChanged}
+                />
               </div>
               {renderBelowRow?.(a)}
             </li>

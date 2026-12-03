@@ -416,7 +416,13 @@ const CREATE_THEME = `mutation($i: TimeThemeInput!) { createTimeTheme(input: $i)
 
 const dayEl = (page: Page, key: string) => page.locator(`[data-testid=look-ahead-day][data-date="${key}"]`);
 const laRow = (page: Page, title: string) => page.getByTestId("look-ahead-row").filter({ hasText: title });
+/** The row's More menu (feedback item 1). */
 const menuOf = (page: Page, title: string) => page.getByRole("button", { name: `More for ${title}`, exact: true });
+/** More → Date and time: the panel under the row with Move to, Later…, No date yet and Time. */
+async function panelOf(page: Page, title: string) {
+  await menuOf(page, title).click();
+  await page.getByRole("menuitem", { name: "Date and time" }).click();
+}
 const nextChips = (page: Page) => page.getByRole("group", { name: "Next session", exact: true });
 
 /** One route for the page; `fail(op)` makes the next call of that operation fail as a dropped connection does. */
@@ -563,22 +569,23 @@ test("the days: bands, overlaps, order, move, time, remove with undo, No date ye
   await expect(page.getByRole("button", { name: /^Cross out/ })).toHaveCount(0);
 
   // AC-74: Move down orders within the day's own group, and it is kept.
+  await expectHitAreas(page, ["[data-row-actions] > button"]);
   await menuOf(page, "Stretch").click();
-  await expectHitAreas(page, ["[data-testid=look-ahead-row-panel] button"]);
   await expectReflow(page);
-  await laRow(page, "Stretch").getByRole("button", { name: "Move down" }).click();
+  await page.getByRole("menuitem", { name: "Move down" }).click();
   await expect(dayEl(page, T0).getByTestId("look-ahead-row")).toContainText(["Gym", "Call Mum", "Read", "Stretch"]);
   await page.reload();
   await expect(dayEl(page, T0).getByTestId("look-ahead-row")).toContainText(["Gym", "Call Mum", "Read", "Stretch"], { timeout: 15000 });
 
   // AC-43: move to another shown day; the row leaves its day for the other.
-  await menuOf(page, "Stretch").click();
+  await panelOf(page, "Stretch");
+  await expectHitAreas(page, ["[data-testid=look-ahead-row-panel] button"]);
   await laRow(page, "Stretch").getByRole("button", { name: "Wed 2", exact: true }).click();
   await expect(dayEl(page, "2026-12-02")).toContainText("Stretch");
   await expect(dayEl(page, T0)).not.toContainText("Stretch");
 
   // A time: the row is timed and sorts among the timed rows of its day.
-  await menuOf(page, "Water plants").click();
+  await panelOf(page, "Water plants");
   await laRow(page, "Water plants").getByLabel("Time for Water plants").fill("09:15");
   // Enter commits (Tab in a time field moves between its hours and minutes); leaving the field does too.
   await laRow(page, "Water plants").getByLabel("Time for Water plants").press("Enter");
@@ -587,7 +594,7 @@ test("the days: bands, overlaps, order, move, time, remove with undo, No date ye
 
   // Remove, with an undo for a few seconds.
   await menuOf(page, "Draft proposal").click();
-  await laRow(page, "Draft proposal").getByRole("button", { name: "Remove", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
   await expect(laRow(page, "Draft proposal")).toHaveCount(0);
   const toast = page.getByTestId("session-toast");
   await expect(toast).toContainText('Removed "Draft proposal".');
@@ -596,7 +603,7 @@ test("the days: bands, overlaps, order, move, time, remove with undo, No date ye
   await expect(dayEl(page, "2026-12-03")).toContainText("Draft proposal");
 
   // W24: "Later…" takes a date past the shown days; the row leaves them.
-  await menuOf(page, "Read").click();
+  await panelOf(page, "Read");
   await laRow(page, "Read").getByRole("button", { name: "Later…" }).click();
   const later = laRow(page, "Read").getByLabel("Date");
   await later.fill("2026-12-20");
@@ -622,7 +629,7 @@ test("the days: bands, overlaps, order, move, time, remove with undo, No date ye
   await expect(page.getByRole("button", { name: "No date yet", exact: true })).toHaveCount(0); // nothing undated: no fold
 
   // A day to "No date yet": the row leaves the days and the fold comes back.
-  await menuOf(page, "Fix bike").click();
+  await panelOf(page, "Fix bike");
   await laRow(page, "Fix bike").getByRole("button", { name: "No date yet", exact: true }).click();
   await expect(laRow(page, "Fix bike")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "No date yet", exact: true })).toBeVisible();
@@ -714,12 +721,12 @@ test("a failed gathering shows one line with Try again; a failed next date, move
 
   // A move: the row stays where it is with its own line; the others still work.
   fail("PlanItem");
-  await menuOf(page, "Stretch").click();
+  await panelOf(page, "Stretch");
   await laRow(page, "Stretch").getByRole("button", { name: "Wed 2", exact: true }).click();
   await expect(laRow(page, "Stretch").getByText("Not saved.")).toBeVisible();
   await expect(laRow(page, "Stretch").getByRole("button", { name: "Wed 2", exact: true })).toHaveAttribute("aria-pressed", "true");
   await expect(dayEl(page, T0)).toContainText("Stretch");
-  await menuOf(page, "Read").click();
+  await panelOf(page, "Read");
   await expect(laRow(page, "Read").getByTestId("look-ahead-row-panel")).toBeVisible();
   await laRow(page, "Stretch").getByRole("button", { name: "Try again" }).click();
   await expect(dayEl(page, "2026-12-02")).toContainText("Stretch");
@@ -748,7 +755,7 @@ test("a failed Move down puts the row back with Not saved.; Try again sends it",
   await expect(dayEl(page, T0).getByTestId("look-ahead-row")).toContainText(["Stretch", "Read"]);
   fail("OrderDay");
   await menuOf(page, "Stretch").click();
-  await laRow(page, "Stretch").getByRole("button", { name: "Move down" }).click();
+  await page.getByRole("menuitem", { name: "Move down" }).click();
   await expect(dayEl(page, T0).getByText("Not saved.")).toBeVisible();
   await expect(dayEl(page, T0).getByTestId("look-ahead-row")).toContainText(["Stretch", "Read"]);
   await dayEl(page, T0).getByRole("button", { name: "Try again" }).click();
@@ -937,7 +944,8 @@ for (const lang of ["en", "fa"] as const) {
       if (width === 360 && lang === "en") await expectHitAreas(page, ["[data-testid=look-ahead] button"]);
 
       // An opened row, with its day chips, time and Later… date.
-      await page.getByTestId("look-ahead-row").first().getByRole("button", { name: /^(More for|گزینه‌های)/ }).click();
+      await page.getByTestId("look-ahead-row").first().getByRole("button", { name: /^(More for|بیشتر برای)/ }).click();
+      await page.getByRole("menuitem", { name: lang === "fa" ? "تاریخ و ساعت" : "Date and time" }).click();
       await page.getByTestId("look-ahead-row-panel").getByRole("button", { name: lang === "fa" ? "بعدتر…" : "Later…" }).click();
       await expectReflow(page);
       if (width === 360 && lang === "en") await expectHitAreas(page, ["[data-testid=look-ahead-row-panel] button"]);

@@ -1,9 +1,8 @@
 import { useTranslation } from "react-i18next";
-import { useSortable } from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
 import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutControl";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
+import ActionRowActions from "~/components/rhythm/ActionRowActions";
+import { useSortableRow } from "~/components/rhythm/rowDrag";
 import { cn } from "~/lib/utils";
 
 export type TodayRowAction = {
@@ -27,52 +26,46 @@ export type TodayRowItem = {
 
 interface TodayRowProps {
   item: TodayRowItem;
+  /** The day the list shows: the date and time dialog's default day. */
+  dateKey: string;
   canMoveUp: boolean;
   canMoveDown: boolean;
-  menuOpen: boolean;
-  onToggleMenu: () => void;
   onMove: (direction: "up" | "down") => void;
   onCrossToggle: () => void;
   crossSaveFailed: boolean;
   onCrossRetry: () => void;
+  /** A date, time or delete from the row's More menu saved: the list is read again. */
+  onChanged: () => void;
 }
 
 /**
- * One row of Today's list (build plan §5 SR2): title, time, the amber
- * start-edge overlap mark (W5), project or source — or "just to know" (W4) —
- * and the cross-out control (SR1's, reused). The handle is a button that
- * opens Move up / Move down on a tap and drags on a hold (W6, W27); the drag
- * itself is wired by the parent's `DndContext` via `useSortable`.
- *
- * Deliberately thin: no Settings, Notes or the postpone/outsource/ignore/pass
- * menu `ActionPreview`'s old `showTodayOptions` branch carried — spec §4.1
- * lists only what's here, and the wireframes draw no more (build plan
- * "Decided here" #2).
+ * One row of Today's list (build plan §5 SR2, feedback items 1–3): the title,
+ * which crosses the row out (SR1's control, now the title itself), the time,
+ * the amber start-edge overlap mark (W5), project or source — or "just to
+ * know" (W4) — and View and More on the right. More holds the date and time,
+ * the note, Move up and Move down (each hidden at its group's edge, W27) and
+ * Delete. The whole row is the drag handle: hold it, then drag (item 2); the
+ * drag itself is wired by the parent's `DndContext`.
  */
 export default function TodayRow({
   item,
+  dateKey,
   canMoveUp,
   canMoveDown,
-  menuOpen,
-  onToggleMenu,
   onMove,
   onCrossToggle,
   crossSaveFailed,
   onCrossRetry,
+  onChanged,
 }: TodayRowProps) {
   const { t } = useTranslation();
   const { action, crossed, overlaps } = item;
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: action.id,
-  });
+  const { ref, style, rowProps, rowClassName, isDragging } = useSortableRow(action.id);
 
   // PD-19: never offer the control on a fated or "just to know" row — the
   // server refuses both anyway (convention 1's ensureOwned-style refusal).
   const canCross = action.actionFate == null && action.reviewSetting !== "justToKnow";
   const isJustToKnow = action.reviewSetting === "justToKnow";
-  // W27: Move up / Move down are each hidden at the group's edge, so a row
-  // alone in its group has no menu — its handle only drags (verify SR2).
-  const hasMenu = canMoveUp || canMoveDown;
 
   const sourceLabel = isJustToKnow
     ? t("rhythm.today.justToKnow")
@@ -84,20 +77,14 @@ export default function TodayRow({
           ? t("rhythm.today.sourceInterval")
           : null;
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
   return (
     <li
-      ref={setNodeRef}
+      ref={ref}
       style={style}
+      {...rowProps}
       data-testid="today-row"
-      className={cn(
-        "relative flex items-center gap-3 rounded-md border bg-card px-3 py-2",
-        isDragging && "z-10 opacity-50"
-      )}
+      data-dragging={isDragging || undefined}
+      className={cn("relative flex items-center gap-3 rounded-md border bg-card py-1 ps-3 pe-1", rowClassName)}
     >
       {overlaps && (
         <span
@@ -107,14 +94,15 @@ export default function TodayRow({
           className="absolute inset-y-1 start-0 w-1 rounded-s bg-amber-500"
         />
       )}
-      {canCross ? (
-        <CrossOutControl crossed={crossed} onToggle={onCrossToggle} title={action.title} />
-      ) : (
-        <span className="me-4 size-4 shrink-0" aria-hidden />
-      )}
       <div className="min-w-0 flex-1">
-        <div className="truncate text-sm font-medium">
-          <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
+        <div className="text-sm font-medium">
+          {canCross ? (
+            <CrossOutControl crossed={crossed} onToggle={onCrossToggle} title={action.title} className="truncate" />
+          ) : (
+            <div className="truncate">
+              <CrossedTitle crossed={crossed}>{action.title}</CrossedTitle>
+            </div>
+          )}
         </div>
         <div data-testid="today-row-meta" className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
           {action.startTimeOfDay && (
@@ -126,47 +114,15 @@ export default function TodayRow({
         </div>
         {crossSaveFailed && <NotSavedLine onRetry={onCrossRetry} />}
       </div>
-      <div className="relative shrink-0" data-today-menu-root>
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          onClick={hasMenu ? onToggleMenu : undefined}
-          aria-label={t("rhythm.today.orderHandle", { title: action.title })}
-          aria-haspopup={hasMenu ? "menu" : undefined}
-          aria-expanded={hasMenu ? menuOpen : undefined}
-          className="relative touch-none cursor-grab rounded p-1.5 text-muted-foreground before:absolute before:-inset-2 before:content-[''] hover:bg-muted hover:text-foreground active:cursor-grabbing"
-        >
-          <GripVertical className="h-4 w-4" />
-        </button>
-        {menuOpen && hasMenu && (
-          <div
-            role="menu"
-            className="absolute end-0 top-full z-50 mt-1 min-w-28 rounded-md border bg-popover py-1 shadow-md"
-          >
-            {canMoveUp && (
-              <button
-                type="button"
-                role="menuitem"
-                className="w-full px-3 py-2 text-start text-sm hover:bg-muted"
-                onClick={() => onMove("up")}
-              >
-                {t("rhythm.today.moveUp")}
-              </button>
-            )}
-            {canMoveDown && (
-              <button
-                type="button"
-                role="menuitem"
-                className="w-full px-3 py-2 text-start text-sm hover:bg-muted"
-                onClick={() => onMove("down")}
-              >
-                {t("rhythm.today.moveDown")}
-              </button>
-            )}
-          </div>
-        )}
-      </div>
+      <ActionRowActions
+        action={action}
+        dateKey={dateKey}
+        returnState={{ from: "today" }}
+        onChanged={onChanged}
+        onDeleted={onChanged}
+        onMoveUp={canMoveUp ? () => onMove("up") : undefined}
+        onMoveDown={canMoveDown ? () => onMove("down") : undefined}
+      />
     </li>
   );
 }

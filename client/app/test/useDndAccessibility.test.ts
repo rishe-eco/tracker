@@ -1,8 +1,8 @@
 /**
  * SR9 item 6: a rhythm `DndContext`'s screen-reader instructions and
- * announcements are the locale's own, say that Enter opens Move up and Move
- * down (or, in the look-ahead, where they live), and name the item's title
- * only — no position, no count (spec §4.9). `t` reads the real locale files,
+ * announcements are the locale's own, name every way to move a row
+ * (feedback item 2: hold and drag, Space and the arrow keys, the More menu's
+ * Move up and Move down), and name the item's title only — no position, no count (spec §4.9). `t` reads the real locale files,
  * so a missing key or an English string in `fa` fails here.
  */
 import { describe, it, expect, vi } from "vitest";
@@ -52,29 +52,14 @@ describe("useDndAccessibility", () => {
     });
   }
 
-  it("says in en that Enter opens Move up and Move down, and in fa something else than en", () => {
-    expect(en.rhythm.dnd.instructions).toMatch(/Enter/);
-    expect(en.rhythm.dnd.instructions).toContain(en.rhythm.today.moveUp);
-    expect(en.rhythm.dnd.instructions).toContain(en.rhythm.today.moveDown);
-    expect(fa.rhythm.dnd.instructions).toContain(fa.rhythm.today.moveUp);
-    expect(fa.rhythm.dnd.instructions).toContain(fa.rhythm.today.moveDown);
-    expect(fa.rhythm.dnd.instructions).not.toBe(en.rhythm.dnd.instructions);
-  });
-
-  it("the look-ahead's instruction points at the row's menu, not at a keyboard pick-up", () => {
-    lang = "en";
-    const { result } = renderHook(() => useDndAccessibility(titleOf, "row"));
-    expect(result.current.screenReaderInstructions.draggable).toBe(en.rhythm.dnd.instructionsMenu);
-    expect(en.rhythm.dnd.instructionsMenu).toContain(en.rhythm.session.lookAheadStep.order);
-    expect(en.rhythm.dnd.instructionsMenu).not.toMatch(/Space/);
-  });
-
-  // verify SR9: "Order" is the menu's heading, not a button; the buttons are
-  // Move up and Move down, so the instruction names them, in both locales.
-  it("the look-ahead's instruction names the buttons the menu holds, Move up and Move down", () => {
+  it("names hold-and-drag, the keyboard pick-up and the More menu's Move up and Move down, in both locales", () => {
+    expect(en.rhythm.dnd.instructions).toMatch(/hold/i);
+    expect(en.rhythm.dnd.instructions).toMatch(/Space/);
     for (const tree of [en, fa] as any[]) {
-      expect(tree.rhythm.dnd.instructionsMenu).toContain(tree.rhythm.today.moveUp);
-      expect(tree.rhythm.dnd.instructionsMenu).toContain(tree.rhythm.today.moveDown);
+      expect(tree.rhythm.dnd.instructions).toContain(tree.rhythm.row.more);
+      expect(tree.rhythm.dnd.instructions).toContain(tree.rhythm.today.moveUp);
+      expect(tree.rhythm.dnd.instructions).toContain(tree.rhythm.today.moveDown);
     }
+    expect(fa.rhythm.dnd.instructions).not.toBe(en.rhythm.dnd.instructions);
   });
 });

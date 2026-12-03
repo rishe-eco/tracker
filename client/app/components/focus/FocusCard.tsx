@@ -93,6 +93,7 @@ export default function FocusCard({ project, period, todayKey, onChanged, onComp
         project={shownProject}
         onToggleCrossed={crossOrUncross}
         onDayClick={(a) => setRescheduleId((cur) => (cur === a.id ? null : a.id))}
+        onChanged={onChanged}
         renderBelowRow={(a) => (
           <>
             {a.id in crossIntent && <NotSavedLine onRetry={() => crossOrUncross(a, crossIntent[a.id])} />}

@@ -35,17 +35,21 @@ test.beforeEach(async ({ request }) => {
   await clearActionsAndProjects(request);
 });
 
-/** A hold-then-drag (W27): PointerSensor's activation constraint is `{ delay: 150, tolerance: 5 }`. */
-async function dragHandle(page: Page, fromHandleName: string, toRowTitle: string) {
-  const handle = page.getByRole("button", { name: fromHandleName });
-  const fromBox = await handle.boundingBox();
+/**
+ * A drag by the row itself (feedback item 2): with a mouse the row lifts
+ * after a few pixels of movement. It starts on the row's own padding, below
+ * the title, as a person grabbing the row would.
+ */
+async function dragRow(page: Page, fromRowTitle: string, toRowTitle: string) {
+  const fromRow = page.getByTestId("today-row").filter({ hasText: fromRowTitle });
   const toRow = page.getByTestId("today-row").filter({ hasText: toRowTitle });
+  const fromBox = await fromRow.boundingBox();
   const toBox = await toRow.boundingBox();
   if (!fromBox || !toBox) throw new Error("drag source or target not visible");
-  await page.mouse.move(fromBox.x + fromBox.width / 2, fromBox.y + fromBox.height / 2);
+  const x = fromBox.x + fromBox.width * 0.4;
+  await page.mouse.move(x, fromBox.y + fromBox.height - 3);
   await page.mouse.down();
-  await page.waitForTimeout(220); // past the 150 ms hold
-  await page.mouse.move(toBox.x + toBox.width / 2, toBox.y + toBox.height / 2, { steps: 10 });
+  await page.mouse.move(x, toBox.y + toBox.height / 2, { steps: 12 });
   await page.mouse.up();
 }
 
@@ -125,7 +129,7 @@ test("crossing strikes a row and moves it into the closed fold; the fold is hidd
   await control.click();
 
   // The row left the open list at once and now sits only in the closed fold
-  // (it has no handle or time row there — just the control and the title).
+  // (no time line there: just the title, which uncrosses, and View and More).
   await expect(page.getByTestId("today-row").filter({ hasText: "Call the plumber" })).toHaveCount(0);
   const fold = page.getByRole("button", { name: "Crossed out" });
   await expect(fold).toBeVisible();
@@ -141,7 +145,7 @@ test("crossing strikes a row and moves it into the closed fold; the fold is hidd
   await expect(page.getByTestId("today-row").filter({ hasText: "Call the plumber" })).toBeVisible();
 });
 
-// AC-11, AC-74: Move up/down, and the order survives a reload.
+// AC-11, AC-74: Move up/down, now in the row's More menu (feedback item 1), and the order survives a reload.
 test("Move up reorders within \"Any time\", and the order survives a reload (AC-11, AC-74)", async ({
   page,
   request,
@@ -158,10 +162,10 @@ test("Move up reorders within \"Any time\", and the order survives a reload (AC-
   await expect(rows.nth(0)).toContainText("Read chapter 3");
   await expect(rows.nth(1)).toContainText("Stretch");
 
-  await expectHitAreas(page, ['[aria-label^="Reorder"]']);
+  await expectHitAreas(page, ["[data-row-actions] > button"]);
 
-  // Tap the second row's handle, then Move up (W27): same effect as a drag.
-  await page.getByRole("button", { name: "Reorder Stretch" }).click();
+  // The second row's More, then Move up (W27): same effect as a drag.
+  await page.getByRole("button", { name: "More for Stretch" }).click();
   await page.getByRole("menuitem", { name: "Move up" }).click();
 
   rows = page.getByTestId("today-row");
@@ -189,13 +193,68 @@ test("a drag across start times is refused and the row slides back, with no mess
   await expect(page.getByText("Gym")).toBeVisible({ timeout: 8000 });
   await expect(page.getByText("Stretch")).toBeVisible();
 
-  await dragHandle(page, "Reorder Stretch", "Gym");
+  await dragRow(page, "Stretch", "Gym");
 
   // Nothing moved: the timed row is still first, "Stretch" still under "Any time".
   const rows = page.getByTestId("today-row");
   await expect(rows.nth(0)).toContainText("Gym");
   await expect(rows.nth(1)).toContainText("Stretch");
   await expect(page.getByText(/didn't load|Not saved/i)).toHaveCount(0);
+});
+
+// Feedback item 2: hold the row and drag it; no handle, nothing crossed, and the order is kept.
+test("dragging a row by itself reorders within its group, crosses nothing, and survives a reload", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await gql(request, ADD_ACTION, { title: "Read chapter 3", tbd: TODAY, priority: "P" });
+  await gql(request, ADD_ACTION, { title: "Stretch", tbd: TODAY, priority: "P" });
+
+  await authenticate(page);
+  await page.goto("/today");
+  await expect(page.getByText("Stretch")).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("button", { name: /^Reorder/ })).toHaveCount(0);
+  await expect(page.getByRole("checkbox")).toHaveCount(0);
+
+  await dragRow(page, "Stretch", "Read chapter 3");
+
+  let rows = page.getByTestId("today-row");
+  await expect(rows.nth(0)).toContainText("Stretch");
+  await expect(rows.nth(1)).toContainText("Read chapter 3");
+  await expect(page.getByRole("button", { name: "Crossed out" })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.getByText("Stretch")).toBeVisible({ timeout: 8000 });
+  rows = page.getByTestId("today-row");
+  await expect(rows.nth(0)).toContainText("Stretch");
+  await expect(rows.nth(1)).toContainText("Read chapter 3");
+});
+
+// Feedback item 3: an item captured onto today with no time can be given one from Today itself.
+test("More's Date and time gives an untimed row a time, and View opens it with Back to Today", async ({
+  page,
+  request,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await gql(request, ADD_ACTION, { title: "Call the plumber", tbd: TODAY, priority: "P" });
+
+  await authenticate(page);
+  await page.goto("/today");
+  const row = page.getByTestId("today-row").filter({ hasText: "Call the plumber" });
+  await expect(row).toBeVisible({ timeout: 8000 });
+
+  await page.getByRole("button", { name: "More for Call the plumber" }).click();
+  await page.getByRole("menuitem", { name: "Date and time" }).click();
+  await page.getByLabel("Time", { exact: true }).fill("14:30");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(row).toContainText("14:30");
+  await expect(page.getByRole("button", { name: "Crossed out" })).toHaveCount(0);
+
+  await page.getByRole("button", { name: "View Call the plumber" }).click();
+  await expect(page).toHaveURL(/\/activities\/action\//);
+  await page.getByRole("link", { name: "← Back to Today" }).click();
+  await expect(page).toHaveURL(/\/today$/);
 });
 
 // Plates 1, 2: desktop, one narrow column, no side panel (§4.9).
@@ -279,7 +338,7 @@ for (const lang of ["en", "fa"] as const) {
       const fold = page.getByRole("button", { name: lang === "fa" ? "خط‌خورده‌ها" : "Crossed out" });
       await fold.click();
       await expect(fold).toHaveAttribute("aria-expanded", "true");
-      await page.getByTestId("today-row").filter({ hasText: "Stretch" }).locator("[data-today-menu-root] > button").click();
+      await page.getByTestId("today-row").filter({ hasText: "Stretch" }).getByRole("button", { name: /^(More for|بیشتر برای)/ }).click();
       await expect(page.getByRole("menuitem").first()).toBeVisible();
       await expectReflow(page, "main");
       await page.screenshot({ path: `.tmp/sr2-verify-today-${lang}-${width}.png`, fullPage: true });
