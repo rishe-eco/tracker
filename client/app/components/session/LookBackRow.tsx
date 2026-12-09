@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
-import { ANSWER_ITEM, SET_DONT_ASK } from "~/api/queries";
+import { ANSWER_ITEM, SET_DONT_ASK, UPDATE_ACTION } from "~/api/queries";
+import { Input } from "~/components/ui/input";
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import { useRetryableSave } from "~/utils/useRetryableSave";
 import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
@@ -62,6 +63,8 @@ export default function LookBackRow({
   const { save, failed } = useRetryableSave<any>();
   const [local, setLocal] = useState<Local | null>(null);
   const [movePickerOpen, setMovePickerOpen] = useState(false);
+  const savedTime = item.action.startTimeOfDay ?? "";
+  const [time, setTime] = useState(savedTime);
   const retry = useRef<(() => Promise<void>) | null>(null);
   const isRtl = i18n.dir?.() === "rtl";
   const Chevron = isRtl ? ChevronLeft : ChevronRight;
@@ -113,6 +116,34 @@ export default function LookBackRow({
     );
     if (res !== null) onDontAsked();
   };
+
+  /** The moved day's time (feedback item 6): sent once, on Enter or leaving the field. */
+  const commitTime = async (next: string) => {
+    if (next === savedTime) return;
+    retry.current = () => commitTime(next);
+    const res = await save(() =>
+      call({ query: UPDATE_ACTION, variables: { id: item.action.id, startTimeOfDay: next === "" ? null : next } })
+    );
+    if (res !== null) await onChanged();
+  };
+
+  const moveTime = movedTo ? (
+    <div className="space-y-1">
+      <p className="text-xs font-medium text-muted-foreground">{t("rhythm.session.lookAheadStep.time")}</p>
+      <Input
+        type="time"
+        dir="ltr"
+        className="min-h-11 max-w-40"
+        aria-label={t("rhythm.session.lookAheadStep.timeLabel", { title })}
+        value={time}
+        onChange={(e) => setTime(e.target.value)}
+        onBlur={() => commitTime(time)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") commitTime(time);
+        }}
+      />
+    </div>
+  ) : null;
 
   const notSaved = failed ? <NotSavedLine className="py-1.5" onRetry={() => retry.current?.()} /> : null;
 
@@ -205,6 +236,7 @@ export default function LookBackRow({
         <div className="space-y-1">
           <p className="text-sm text-muted-foreground">{t("rhythm.session.followUp.placeRest")}</p>
           <DayChips keys={chipKeys} movedTo={movedTo} label={chipLabel} onPick={(k) => run({ answer: "partly", followUp: "moved", moveToKey: k })} />
+          {moveTime}
         </div>
       )}
 
@@ -236,7 +268,10 @@ export default function LookBackRow({
             ))}
           </div>
           {showMoveChips && (
-            <DayChips keys={chipKeys} movedTo={movedTo} label={chipLabel} onPick={(k) => run({ answer: "didntHappen", followUp: "moved", moveToKey: k })} />
+            <>
+              <DayChips keys={chipKeys} movedTo={movedTo} label={chipLabel} onPick={(k) => run({ answer: "didntHappen", followUp: "moved", moveToKey: k })} />
+              {moveTime}
+            </>
           )}
           <p className="text-xs text-muted-foreground">{t("rhythm.session.followUp.optional")}</p>
         </div>

@@ -24,7 +24,8 @@ type Props = {
  * Opens directly under the row. Session rhythm AC-26 lifted AC-18's rule that a
  * day needs minutes: an action with no estimate still offers Minutes, but
  * optionally. Left empty, only the day is sent; typed, it must be a whole
- * number from 0 to 1440, and Save stays off until it is.
+ * number from 0 to 1440, and Save stays off until it is. An optional time goes
+ * with any day (feedback item 6); clearing the day clears the time too.
  */
 export default function ReschedulePopover({ action, todayKey, onSaved, onClose }: Props) {
   const { t } = useTranslation();
@@ -34,12 +35,15 @@ export default function ReschedulePopover({ action, todayKey, onSaved, onClose }
   const currentKey = action.tbd ? toKey(action.tbd) : null;
   const [dayKey, setDayKey] = useState<string | null>(currentKey);
   const [minutesText, setMinutesText] = useState("");
+  const currentTime = action.startTimeOfDay ?? "";
+  const [time, setTime] = useState(currentTime);
   const [error, setError] = useState<string | null>(null);
 
   const needsMinutes = action.estimatedTimeMinutes == null;
   const typed = needsMinutes ? minutesText.trim() : "";
   const minutes = needsMinutes ? (typed === "" ? null : parseMinutes(typed)) : action.estimatedTimeMinutes ?? null;
-  const changed = dayKey !== null && dayKey !== currentKey;
+  const timeChanged = time !== currentTime;
+  const changed = dayKey !== null && (dayKey !== currentKey || timeChanged);
   const canSave = changed && (typed === "" || minutes !== null) && !submitting;
 
   const send = (variables: Record<string, unknown>) =>
@@ -56,10 +60,14 @@ export default function ReschedulePopover({ action, todayKey, onSaved, onClose }
 
   const save = () => {
     if (!canSave || dayKey === null) return;
-    return send(minutes !== null ? { tbd: dayKey, estimatedTimeMinutes: minutes } : { tbd: dayKey });
+    return send({
+      tbd: dayKey,
+      ...(minutes !== null && { estimatedTimeMinutes: minutes }),
+      ...(timeChanged && { startTimeOfDay: time || null }),
+    });
   };
 
-  const clearDay = () => send({ tbd: null });
+  const clearDay = () => send(currentTime ? { tbd: null, startTimeOfDay: null } : { tbd: null });
 
   return (
     <div
@@ -88,6 +96,20 @@ export default function ReschedulePopover({ action, todayKey, onSaved, onClose }
             value={minutesText}
             placeholder={t("focus.minutesPlaceholder")}
             onChange={(e) => setMinutesText(e.target.value)}
+          />
+        </div>
+      )}
+
+      {dayKey && (
+        <div className="space-y-1 px-1">
+          <Label htmlFor={`focus-time-${action.id}`} className="text-xs text-muted-foreground">
+            {t("focus.timeOptional")}
+          </Label>
+          <Input
+            id={`focus-time-${action.id}`}
+            type="time"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
           />
         </div>
       )}

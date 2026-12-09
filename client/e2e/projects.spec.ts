@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { authenticate } from "./helpers/auth";
 import { gql } from "./helpers/api";
-import { GET_PROJECTS, ADD_PROJECT, DELETE_PROJECT, ADD_GOAL, ADD_GOAL_PROJECT, ADD_PROJECT_ACTION } from "../app/api/queries";
+import { GET_PROJECTS, ADD_PROJECT, DELETE_PROJECT, ADD_GOAL, ADD_GOAL_PROJECT, ADD_PROJECT_ACTION, GET_PROJECT, GET_ACTION } from "../app/api/queries";
 
 async function clearProjects(request: Parameters<typeof gql>[0]) {
   const { projects } = await gql(request, GET_PROJECTS);
@@ -57,4 +57,27 @@ test("goal → edit project → View on an action opens it; Back returns to the 
 
   await page.getByRole("link", { name: /Back to goal/i }).click();
   await expect(page).toHaveURL(new RegExp(`/activities/goal/${addGoal.id}$`));
+});
+
+test("the project quick view's Add action keeps a time with a date that isn't today (feedback item 6)", async ({ page, request }) => {
+  const { addProject } = await gql(request, ADD_PROJECT, { title: "Timed project", priority: "P" });
+  const d = new Date();
+  d.setDate(d.getDate() + 3);
+  const later = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+  await authenticate(page);
+  await page.goto("/activities/projects");
+  await page.getByRole("button", { name: /Timed project/ }).click();
+  await page.getByRole("button", { name: "Add action" }).first().click();
+  await page.locator("#add-action-title").fill("Timed action");
+  await expect(page.locator("#add-action-start")).toHaveCount(0); // no date, no time
+  await page.locator("#add-action-date").fill(later);
+  await page.locator("#add-action-start").fill("16:45");
+  await page.locator("#add-action-start").press("Enter");
+
+  await expect.poll(async () => (await gql(request, GET_PROJECT, { id: addProject.id })).project.actions.length).toBe(1);
+  const { project } = await gql(request, GET_PROJECT, { id: addProject.id });
+  const { action } = await gql(request, GET_ACTION, { id: project.actions[0].id });
+  expect(action.startTimeOfDay).toBe("16:45");
+  expect(action.tbd.slice(0, 10)).toBe(later);
 });

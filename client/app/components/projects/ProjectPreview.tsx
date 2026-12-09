@@ -149,7 +149,6 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
 
   const hasLinkedGoalOrMilestone = Boolean(goal ?? milestone);
   const todayKey = toLocalDateString(new Date());
-  const newActionDateIsToday = newActionDate === todayKey;
 
   useEffect(() => {
     setProjectActions(actions);
@@ -259,7 +258,7 @@ export default function ProjectPreview(props: ProjectPreviewProps) {
     await runAddAction(async () => {
     const estNum = newActionEstimatedMin.trim() === "" ? undefined : parseInt(newActionEstimatedMin.trim(), 10);
     const startTime =
-      newActionDateIsToday && newActionStartTimeOfDay.trim()
+      newActionDate && newActionStartTimeOfDay.trim()
         ? newActionStartTimeOfDay.trim().slice(0, 5)
         : undefined;
     try {

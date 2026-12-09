@@ -324,7 +324,7 @@ describe("Row actions (spec §4.4)", () => {
 
     const popover = within(screen.getByTestId("focus-reschedule-a2"));
     const save = () => popover.getByText("focus.save").closest("button")!;
-    const minutesInput = () => screen.getByTestId("focus-reschedule-a2").querySelector("input");
+    const minutesInput = () => screen.getByTestId("focus-reschedule-a2").querySelector<HTMLInputElement>('input[type="number"]');
     expect(save().disabled).toBe(true); // nothing changed yet
     expect(minutesInput()).toBeNull(); // Minutes appears once a day is picked
 
@@ -349,10 +349,25 @@ describe("Row actions (spec §4.4)", () => {
     openDateTime("Draft invite");
     const popover = within(screen.getByTestId("focus-reschedule-a2"));
     fireEvent.click(popover.getByTestId("pick-day"));
-    fireEvent.change(screen.getByTestId("focus-reschedule-a2").querySelector("input")!, { target: { value: "30" } });
+    fireEvent.change(screen.getByTestId("focus-reschedule-a2").querySelector('input[type="number"]')!, { target: { value: "30" } });
     fireEvent.click(popover.getByText("focus.save").closest("button")!);
     await waitFor(() => expect(callsTo("UpdateAction")).toHaveLength(1));
     expect(callsTo("UpdateAction")[0][0].variables).toEqual({ id: "a2", tbd: day(3), estimatedTimeMinutes: 30 });
+  });
+
+  it("sends an optional time with any day, and a time alone is a change (feedback item 6)", async () => {
+    activeWith([project("p1", "Beta launch", four())]);
+    render(<FocusPage />);
+    await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
+    openDateTime("Fix login");
+    const popover = within(screen.getByTestId("focus-reschedule-a1"));
+    const save = () => popover.getByText("focus.save").closest("button")!;
+    expect(save().disabled).toBe(true);
+    fireEvent.change(popover.getByLabelText("focus.timeOptional"), { target: { value: "14:30" } });
+    expect(save().disabled).toBe(false);
+    fireEvent.click(save());
+    await waitFor(() => expect(callsTo("UpdateAction")).toHaveLength(1));
+    expect(callsTo("UpdateAction")[0][0].variables).toEqual({ id: "a1", tbd: day(1), estimatedTimeMinutes: 20, startTimeOfDay: "14:30" });
   });
 
   it("sends the existing estimate with the day, and Clear day sends tbd null (AC-18)", async () => {
@@ -360,7 +375,7 @@ describe("Row actions (spec §4.4)", () => {
     render(<FocusPage />);
     await waitFor(() => expect(screen.getByText("Fix login")).not.toBeNull());
     openDateTime("Fix login");
-    expect(screen.getByTestId("focus-reschedule-a1").querySelector("input")).toBeNull(); // no minutes asked
+    expect(screen.getByTestId("focus-reschedule-a1").querySelector('input[type="number"]')).toBeNull(); // no minutes asked
     fireEvent.click(screen.getByTestId("pick-day"));
     fireEvent.click(screen.getByText("focus.save"));
     await waitFor(() => expect(callsTo("UpdateAction")).toHaveLength(1));

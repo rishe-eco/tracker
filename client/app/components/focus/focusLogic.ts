@@ -21,6 +21,8 @@ export type FocusAction = {
   createdAt?: string | null;
   actionFate?: string | null;
   estimatedTimeMinutes?: number | null;
+  /** HH:mm, or none. */
+  startTimeOfDay?: string | null;
   /** Session rhythm (SR1, AC-75): crossed for today, unanswered, not done. */
   crossedPending?: boolean | null;
   /** Session rhythm (SR1, AC-20): a "justToKnow" item's control is hidden. */

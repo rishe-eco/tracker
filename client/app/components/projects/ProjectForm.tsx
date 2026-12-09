@@ -80,7 +80,6 @@ export default function ProjectForm() {
     return d;
   })();
   const todayKey = toLocalDateString(new Date());
-  const newActionDateIsToday = newActionDate === todayKey;
 
   // Fetch goals (with milestones) for dropdowns
   useEffect(() => {
@@ -258,7 +257,7 @@ export default function ProjectForm() {
       tbd: newActionDate || undefined,
       done: false,
       estimatedTimeMinutes: estNum,
-      startTimeOfDay: newActionDateIsToday && newActionStartTimeOfDay ? newActionStartTimeOfDay : undefined,
+      startTimeOfDay: newActionDate && newActionStartTimeOfDay ? newActionStartTimeOfDay : undefined,
     };
     setActions((prev) => [...prev, newAction]);
     setNewActions((prev) => [...prev, newAction]);

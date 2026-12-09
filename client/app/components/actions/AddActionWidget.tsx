@@ -16,7 +16,7 @@ export type AddActionWidgetProps = {
   onStartTimeOfDayChange: (value: string) => void;
   onAdd: () => void;
   onCancel: () => void;
-  /** yyyy-MM-dd for min date and to show Start time when date is today */
+  /** yyyy-MM-dd, the earliest date offered */
   todayKey: string;
   canAdd: boolean;
   /** True while the add mutation is in flight. */
@@ -25,7 +25,7 @@ export type AddActionWidgetProps = {
   addButtonSize?: "default" | "sm";
 };
 
-/** Order: title, est. time, date, time (if date is today). */
+/** Order: title, est. time, date, time (once a date is set, any date: feedback item 6). */
 export default function AddActionWidget({
   title,
   onTitleChange,
@@ -43,7 +43,6 @@ export default function AddActionWidget({
   addButtonSize = "default",
 }: AddActionWidgetProps) {
   const { t } = useTranslation();
-  const dateIsToday = date === todayKey;
 
   return (
     <div
@@ -96,7 +95,7 @@ export default function AddActionWidget({
           className="w-full max-w-xs"
         />
       </div>
-      {dateIsToday && (
+      {date && (
         <div className="space-y-1">
           <Label htmlFor="add-action-start" className="text-xs text-muted-foreground flex items-center gap-2">
             {t("today.addActionStart")} <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />

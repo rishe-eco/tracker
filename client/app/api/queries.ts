@@ -3047,7 +3047,7 @@ const FOCUS_PROJECT_FIELDS = `
   title
   startDate
   endDate
-  actions { id title done tbd createdAt actionFate estimatedTimeMinutes crossedPending reviewSetting }
+  actions { id title done tbd createdAt actionFate estimatedTimeMinutes startTimeOfDay crossedPending reviewSetting }
   goal { id title }
   milestone { id title goal { id title } }
 `;

@@ -231,6 +231,23 @@ describe("SessionPage: the answers (AC-33, AC-34, AC-65, W15, W17)", () => {
     expect(calls("answerItem")[1][0].variables).toMatchObject({ answer: "partly", followUp: "moved", moveToKey: "2026-12-03" });
   });
 
+  it("a moved row offers an optional time, sent once on leaving the field (feedback item 6)", async () => {
+    render(<SessionPage />);
+    const row = (await screen.findByText("Review draft")).closest("li")!;
+    fireEvent.click(within(row).getByRole("button", { name: "rhythm.session.answer.partly" }));
+    await screen.findByText("rhythm.session.followUp.placeRest");
+    const timeLabel = `rhythm.session.lookAheadStep.timeLabel {"title":"Review draft"}`;
+    expect(within(row).queryByLabelText(timeLabel)).toBeNull(); // no day picked yet
+    const chips = within(row).getAllByRole("button").filter((b) => /\d/.test(b.textContent ?? ""));
+    fireEvent.click(chips[1]);
+    const time = await within(row).findByLabelText(timeLabel);
+    fireEvent.change(time, { target: { value: "09:15" } });
+    expect(calls("updateAction")).toHaveLength(0); // nothing sent while typing
+    fireEvent.blur(time);
+    await waitFor(() => expect(calls("updateAction")).toHaveLength(1));
+    expect(calls("updateAction")[0][0].variables).toEqual({ id: "a1", startTimeOfDay: "09:15" });
+  });
+
   it("didn't happen offers move, set aside and let go; set aside sends its follow-up", async () => {
     render(<SessionPage />);
     const row = (await screen.findByText("Review draft")).closest("li")!;

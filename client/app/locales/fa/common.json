@@ -80,6 +80,7 @@
     "dayOptional": "روز (اختیاری)",
     "minutes": "دقیقه",
     "minutesOptional": "دقیقه (اختیاری)",
+    "timeOptional": "ساعت (اختیاری)",
     "minutesPlaceholder": "مثلاً 30",
     "clearDay": "حذف روز",
     "newAction": "کار جدید",

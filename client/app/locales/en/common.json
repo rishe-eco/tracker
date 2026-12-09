@@ -80,6 +80,7 @@
     "dayOptional": "Day (optional)",
     "minutes": "Minutes",
     "minutesOptional": "Minutes (optional)",
+    "timeOptional": "Time (optional)",
     "minutesPlaceholder": "e.g. 30",
     "clearDay": "Clear day",
     "newAction": "New action",
