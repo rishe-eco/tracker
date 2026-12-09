@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router";
 import { Badge } from "~/components/ui/badge";
-import { Button } from "~/components/ui/button";
 import { ConfirmDialog } from "~/components/ui/confirm-dialog";
 import { Pencil, Trash2, StickyNote } from "lucide-react";
 import { useApi } from "~/api/useApi";
 import { DELETE_ROUTINE } from "~/api/queries";
 import NotesModal from "~/components/notes/NotesModal";
+import { IconButton } from "~/components/ui/icon-button";
 
 export interface RoutinePreviewProps {
   id: string;
@@ -83,34 +83,31 @@ export default function RoutinePreview(props: RoutinePreviewProps) {
         </div>
         {showControls && (
           <div className="flex items-center gap-0.5 shrink-0">
-            <Button
-              size="icon"
+            <IconButton
+              label={t("notes.openNotes")}
               variant="ghost"
               className="h-7 w-7"
               onClick={() => setNotesOpen(true)}
-              title={t("notes.openNotes")}
             >
               <StickyNote className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              size="icon"
+            </IconButton>
+            <IconButton
+              label={t("goalManage.manage")}
               variant="ghost"
               className="h-7 w-7"
               onClick={handleManage}
-              title={t("goalManage.manage")}
             >
               <Pencil className="h-3.5 w-3.5" />
-            </Button>
+            </IconButton>
             {onDelete && (
-              <Button
-                size="icon"
+              <IconButton
+                label={t("common.delete")}
                 variant="ghost"
                 className="h-7 w-7 text-destructive hover:text-destructive"
                 onClick={() => setDeleteConfirmOpen(true)}
-                title={t("common.delete")}
               >
                 <Trash2 className="h-3.5 w-3.5" />
-              </Button>
+              </IconButton>
             )}
           </div>
         )}

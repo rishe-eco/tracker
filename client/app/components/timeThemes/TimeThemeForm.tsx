@@ -21,6 +21,7 @@ import {
   DELETE_TIME_THEME,
 } from "~/api/queries";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 /** A Time Theme = tag(s) + a time-of-day span + the same recurrence control the
  * Interval editor uses (time-themes.md §4, §7.4). No outcome, no estimate, no
@@ -181,17 +182,15 @@ export default function TimeThemeForm() {
       maxWidth="max-w-2xl"
       actions={
         isEdit ? (
-          <Button
+          <IconButton
+            label={t("timeThemes.deleteTheme")}
             type="button"
-            size="icon"
             variant="ghost"
             className="h-8 w-8 text-destructive hover:text-destructive ms-2"
             onClick={() => setDeleteConfirmOpen(true)}
-            title={t("timeThemes.deleteTheme")}
-            aria-label={t("timeThemes.deleteTheme")}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </IconButton>
         ) : undefined
       }
     >

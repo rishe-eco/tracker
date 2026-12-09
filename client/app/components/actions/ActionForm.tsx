@@ -20,6 +20,7 @@ import { useSubmitGuard } from "~/utils/useSubmitGuard";
 import { useTranslation } from "react-i18next";
 import ReviewSettingField, { type ReviewSetting } from "~/components/rhythm/ReviewSettingField";
 import { actionReturnLabel, actionReturnNavState, actionReturnPath } from "./returnState";
+import { IconButton } from "~/components/ui/icon-button";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -273,18 +274,16 @@ export default function ActionForm() {
         backLink={{ to: returnTo, label: backLabel, state: returnState }}
         title={t("actions.editTitle")}
         actions={
-          <Button
+          <IconButton
+            label={t("actions.deleteAction")}
             type="button"
-            size="icon"
             variant="ghost"
             className="h-8 w-8 text-destructive hover:text-destructive ms-2"
             onClick={() => setDeleteConfirmOpen(true)}
             disabled={deleting}
-            title={t("actions.deleteAction")}
-            aria-label={t("actions.deleteAction")}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </IconButton>
         }
       >
         <form onSubmit={handleSubmit} className="space-y-4">

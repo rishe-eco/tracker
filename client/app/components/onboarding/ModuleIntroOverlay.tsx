@@ -5,6 +5,7 @@ import { GET_MODULE_INTRO_VIEWED, MARK_MODULE_INTRO_VIEWED } from "~/api/queries
 import { useOnboardingTour } from "./OnboardingTourContext";
 import { Button } from "~/components/ui/button";
 import { X } from "lucide-react";
+import { IconButton } from "~/components/ui/icon-button";
 
 export type IntroStep = {
   title: string;
@@ -58,14 +59,15 @@ export default function ModuleIntroOverlay({ moduleKey, steps }: Props) {
           <span className="text-xs font-medium text-muted-foreground">
             {t("onboarding.nav.slideOf", { current: current + 1, total: steps.length })}
           </span>
-          <button
+          <IconButton
+            label={t("onboarding.nav.skip")}
+            unstyled
             type="button"
             onClick={dismiss}
             className="text-muted-foreground hover:text-foreground transition-colors"
-            aria-label={t("onboarding.nav.skip")}
           >
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Step dots */}

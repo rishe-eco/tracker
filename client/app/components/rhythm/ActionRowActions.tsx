@@ -11,6 +11,7 @@ import { toLocalDateString, parseDateOnly } from "~/utils/dateUtils";
 import { cn } from "~/lib/utils";
 import ActionDateTimeDialog from "./ActionDateTimeDialog";
 import NotSavedLine from "./NotSavedLine";
+import { IconButton } from "~/components/ui/icon-button";
 
 export type RowMenuItem = { key: string; label: string; onSelect: () => void };
 
@@ -155,18 +156,18 @@ export default function ActionRowActions({
           {t("rhythm.row.view")}
         </span>
       </button>
-      <button
+      <IconButton
+        label={moreLabel}
+        unstyled
         ref={moreRef}
         type="button"
-        title={moreLabel}
-        aria-label={moreLabel}
         aria-haspopup="menu"
         aria-expanded={menuOpen}
         className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         onClick={() => setMenuOpen((o) => !o)}
       >
         <MoreHorizontal className="size-4" aria-hidden />
-      </button>
+      </IconButton>
       {menuOpen && (
         <div
           role="menu"

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { IconButton } from "~/components/ui/icon-button";
 import { useTranslation } from "react-i18next";
 import { BookOpen, ChevronDown, Plus } from "lucide-react";
-import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { useApi } from "~/api/useApi";
 import { GET_JOURNALS, ADD_QUICK_ENTRY } from "~/api/queries";
@@ -99,9 +99,9 @@ export default function JournalQuickAdd() {
           onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
           className="order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1"
         />
-        <Button size="icon" onClick={handleSubmit} disabled={!input.trim()} loading={submitting} variant="outline">
+        <IconButton label={t("journals.addEntry")} onClick={handleSubmit} disabled={!input.trim()} loading={submitting} variant="outline">
           <Plus className="h-4 w-4" />
-        </Button>
+        </IconButton>
       </div>
     </section>
   );

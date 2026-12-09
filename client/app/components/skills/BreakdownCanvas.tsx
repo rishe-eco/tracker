@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { IconButton } from "~/components/ui/icon-button";
 
 /**
  * The breakdown canvas — the one genuinely new component in this tool
@@ -351,14 +352,15 @@ function NodeRow({
         </button>
 
         {!disabled && (
-          <button
+          <IconButton
+            label={t("decomposition.canvas.removePiece")}
+            unstyled
             type="button"
             onClick={() => onRemove(node.id)}
             className="shrink-0 text-muted-foreground hover:text-destructive"
-            aria-label={t("decomposition.canvas.removePiece")}
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden />
-          </button>
+          </IconButton>
         )}
       </div>
 

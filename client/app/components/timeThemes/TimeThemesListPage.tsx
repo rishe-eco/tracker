@@ -11,6 +11,7 @@ import { useApi } from "~/api/useApi";
 import { GET_TIME_THEMES, DELETE_TIME_THEME } from "~/api/queries";
 import { tagColorClasses } from "~/lib/tagPalette";
 import { cn } from "~/lib/utils";
+import { IconButton } from "~/components/ui/icon-button";
 
 interface TimeThemeListItem {
   id: string;
@@ -100,24 +101,22 @@ export default function TimeThemesListPage() {
                 })}
               </div>
               <div className="flex items-center gap-1 justify-end">
-                <Button
-                  size="icon"
+                <IconButton
+                  label={t("goalManage.manage")}
                   variant="ghost"
                   className="h-7 w-7"
                   onClick={() => navigate(`/activities/timeTheme/${theme.id}`)}
-                  title={t("goalManage.manage")}
                 >
                   <Pencil className="h-3.5 w-3.5" />
-                </Button>
-                <Button
-                  size="icon"
+                </IconButton>
+                <IconButton
+                  label={t("common.delete")}
                   variant="ghost"
                   className="h-7 w-7 text-destructive hover:text-destructive"
                   onClick={() => setDeleteTarget(theme)}
-                  title={t("common.delete")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                </Button>
+                </IconButton>
               </div>
             </div>
           ))

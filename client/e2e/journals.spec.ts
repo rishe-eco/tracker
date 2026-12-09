@@ -70,7 +70,7 @@ test("non-default journal shows set-as-default button, default journal does not"
   await page.goto("/tools/journals");
 
   await expect(page.getByText("Work Log")).toBeVisible();
-  await expect(page.getByTitle("Set as default")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Set as default" })).toHaveCount(1);
 });
 
 // ── Complex: list page interactions ──────────────────────────────────────────
@@ -131,14 +131,14 @@ test("set default button makes journal the default", async ({ page, request }) =
   await page.goto("/tools/journals");
 
   // Only one set-as-default button visible (for Side Notes)
-  await expect(page.getByTitle("Set as default")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Set as default" })).toHaveCount(1);
 
-  await page.getByTitle("Set as default").click();
+  await page.getByRole("button", { name: "Set as default" }).click();
 
   // After setting Side Notes as default, no set-as-default buttons remain for Side Notes
   // (Work Log now has one instead)
   const sideCard = page.locator("li").filter({ hasText: "Side Notes" });
-  await expect(sideCard.getByTitle("Set as default")).toHaveCount(0, { timeout: 5000 });
+  await expect(sideCard.getByRole("button", { name: "Set as default" })).toHaveCount(0, { timeout: 5000 });
 });
 
 test("clicking journal card navigates to detail page", async ({ page, request }) => {

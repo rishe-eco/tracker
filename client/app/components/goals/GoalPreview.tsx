@@ -5,8 +5,8 @@ import { Badge } from "~/components/ui/badge";
 import { isBefore, isAfter } from "date-fns";
 import { useAppDate } from "~/i18n/useAppDate";
 import { Settings, StickyNote } from "lucide-react";
-import { Button } from "~/components/ui/button";
 import NotesModal from "~/components/notes/NotesModal";
+import { IconButton } from "~/components/ui/icon-button";
 
 export interface Goal {
   id: string;
@@ -178,22 +178,20 @@ export default function GoalPreview(props: GoalPreviewProps) {
         </div>
         {showControls && (
           <div className="flex items-center gap-0.5 shrink-0">
-            <Button
+            <IconButton
+              label={t("notes.openNotes")}
               variant="ghost"
-              size="icon"
               onClick={() => setNotesOpen(true)}
-              aria-label={t("notes.openNotes")}
             >
               <StickyNote className="h-4 w-4" />
-            </Button>
-            <Button
+            </IconButton>
+            <IconButton
+              label={t("goalManage.manage")}
               variant="ghost"
-              size="icon"
               onClick={handleManage}
-              aria-label={t("goalManage.manage")}
             >
               <Settings className="h-4 w-4" />
-            </Button>
+            </IconButton>
           </div>
         )}
       </div>

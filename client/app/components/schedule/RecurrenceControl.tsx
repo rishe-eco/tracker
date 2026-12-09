@@ -6,6 +6,7 @@ import { Input } from "~/components/ui/input";
 import { Label } from "~/components/ui/label";
 import { DateTimeField } from "~/components/ui/date-field";
 import { cn } from "~/lib/utils";
+import { IconButton } from "~/components/ui/icon-button";
 
 /** Format Date or ISO string for input[type="datetime-local"] (local time). */
 export function toDateTimeLocal(isoOrDate: string | Date | null | undefined): string {
@@ -270,15 +271,14 @@ export default function RecurrenceControl({
                 }}
                 className="max-w-xs"
               />
-              <Button
+              <IconButton
+                label={t("intervals.removeTimeBlock")}
                 type="button"
                 variant="ghost"
-                size="icon"
                 onClick={() => onTimeOfDayBlocksChange?.(timeOfDayBlocks.filter((_, j) => j !== i))}
-                aria-label={t("intervals.removeTimeBlock")}
               >
                 <Trash2 className="h-4 w-4" />
-              </Button>
+              </IconButton>
             </div>
           ))}
           <Button
@@ -309,15 +309,14 @@ export default function RecurrenceControl({
               onChange={(e) => onCustomDateChange(i, e.target.value)}
               className="flex-1 max-w-xs"
             />
-            <Button
+            <IconButton
+              label={t("intervals.removeDate")}
               type="button"
               variant="ghost"
-              size="icon"
               onClick={() => onRemoveCustomDate(i)}
-              aria-label={t("intervals.removeDate")}
             >
               <Trash2 className="h-4 w-4" />
-            </Button>
+            </IconButton>
           </div>
         ))}
         <Button type="button" variant="outline" size="sm" onClick={onAddCustomDate}>

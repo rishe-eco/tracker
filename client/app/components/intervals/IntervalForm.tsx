@@ -43,6 +43,7 @@ import { useTagVocabulary } from "~/components/tags/useTagVocabulary";
 import { SET_INTERVAL_TAGS, SET_ROUTINE_TAGS } from "~/api/queries";
 import { cn } from "~/lib/utils";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -153,9 +154,9 @@ function StepRow({
         onKeyDown={handleKeyDown}
         className="flex-1"
       />
-      <Button type="button" variant="ghost" size="icon" onClick={onRemove} aria-label={t("intervals.removeStep")}>
+      <IconButton label={t("intervals.removeStep")} type="button" variant="ghost" onClick={onRemove}>
         <Trash2 className="h-4 w-4" />
-      </Button>
+      </IconButton>
     </div>
   );
 }
@@ -610,17 +611,15 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
       maxWidth="max-w-2xl"
       actions={
         isEdit ? (
-          <Button
+          <IconButton
+            label={mode === "interval" ? t("intervals.deleteInterval") : t("intervals.deleteRoutine")}
             type="button"
-            size="icon"
             variant="ghost"
             className="h-8 w-8 text-destructive hover:text-destructive ml-2"
             onClick={() => setDeleteConfirmOpen(true)}
-            title={mode === "interval" ? t("intervals.deleteInterval") : t("intervals.deleteRoutine")}
-            aria-label={mode === "interval" ? t("intervals.deleteInterval") : t("intervals.deleteRoutine")}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </IconButton>
         ) : undefined
       }
     >
@@ -740,15 +739,14 @@ export default function IntervalForm({ mode }: { mode: ScheduleFormMode }) {
                   }}
                   className="max-w-xs"
                 />
-                <Button
+                <IconButton
+                  label={t("intervals.removeTimeBlock")}
                   type="button"
                   variant="ghost"
-                  size="icon"
                   onClick={() => setTimeOfDayBlocks((prev) => prev.filter((_, j) => j !== i))}
-                  aria-label={t("intervals.removeTimeBlock")}
                 >
                   <Trash2 className="h-4 w-4" />
-                </Button>
+                </IconButton>
               </div>
             ))}
             <Button

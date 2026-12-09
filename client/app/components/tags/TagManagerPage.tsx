@@ -12,6 +12,7 @@ import { GET_TAGS, CREATE_TAG, RENAME_TAG, RECOLOR_TAG, DELETE_TAG } from "~/api
 import { TAG_PALETTE, tagColorClasses, type TagColor } from "~/lib/tagPalette";
 import { cn } from "~/lib/utils";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 interface Tag {
   id: string;
@@ -167,16 +168,14 @@ export default function TagManagerPage() {
                     <Button size="sm" variant="ghost" onClick={() => startEdit(tag)}>
                       {t("tags.edit")}
                     </Button>
-                    <Button
-                      size="icon"
+                    <IconButton
+                      label={t("common.delete")}
                       variant="ghost"
                       className="h-7 w-7 text-destructive hover:text-destructive"
                       onClick={() => setDeleteTarget(tag)}
-                      title={t("common.delete")}
-                      aria-label={t("common.delete")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    </IconButton>
                   </div>
                 )}
               </div>

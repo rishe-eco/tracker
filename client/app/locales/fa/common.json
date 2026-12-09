@@ -1053,7 +1053,9 @@
     "access": {
       "title": "لیست دسترسی",
       "emailPlaceholder": "افزودن با ایمیل...",
-      "notFound": "کاربری با این آدرس ایمیل یافت نشد."
+      "notFound": "کاربری با این آدرس ایمیل یافت نشد.",
+      "remove": "حذف {{email}}",
+      "add": "دادن دسترسی"
     },
     "searchPlaceholder": "جستجو در یادداشت‌ها...",
     "dateFrom": "از تاریخ",
@@ -1062,7 +1064,10 @@
     "noEntriesFiltered": "هیچ یادداشتی با فیلترهای فعلی جور در نمی‌آید.",
     "composerPlaceholder": "یادداشتی بنویس... (Enter برای ارسال، Shift+Enter برای خط جدید)",
     "addEntry": "افزودن یادداشت",
-    "overrideTimestamp": "ثبت با زمان همین حالا"
+    "overrideTimestamp": "ثبت با زمان همین حالا",
+    "editTitle": "ویرایش عنوان",
+    "editEntry": "ویرایش یادداشت",
+    "archiveEntry": "بایگانی یادداشت"
   },
   "apiTokens": {
     "title": "توکن‌های API",

@@ -7,6 +7,7 @@ import { GET_NOTES, ADD_NOTE, UPDATE_NOTE, DELETE_NOTE } from "~/api/queries";
 import { cn } from "~/lib/utils";
 import { LoadingBlock, Spinner } from "~/components/ui/spinner";
 import { useKeyedSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 export type EntityType =
   | "action"
@@ -155,13 +156,14 @@ export default function NotesModal({
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b shrink-0">
           <span className="font-semibold text-sm truncate pr-2">{title}</span>
-          <button
+          <IconButton
+            label={t("notes.close")}
+            unstyled
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground transition-colors shrink-0"
-            aria-label={t("notes.close")}
           >
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Notes list */}
@@ -218,13 +220,14 @@ export default function NotesModal({
                     {note.body}
                   </p>
                   <div className="flex gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button
+                    <IconButton
+                      label={t("common.edit")}
+                      unstyled
                       onClick={() => startEdit(note)}
                       className="p-1 text-muted-foreground hover:text-foreground transition-colors rounded"
-                      aria-label={t("common.edit")}
                     >
                       <Pencil className="h-3.5 w-3.5" />
-                    </button>
+                    </IconButton>
                     <button
                       onClick={() => handleDelete(note.id)}
                       disabled={isDeleting(note.id)}

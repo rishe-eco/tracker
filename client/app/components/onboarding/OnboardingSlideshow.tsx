@@ -8,6 +8,7 @@ import { setLanguage, SUPPORTED_LANGUAGES, type AppLanguage } from "~/i18n/confi
 import { Button } from "~/components/ui/button";
 import { Switch } from "~/components/ui/switch";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { IconButton } from "~/components/ui/icon-button";
 
 const TOTAL_SLIDES = 7;
 
@@ -150,14 +151,15 @@ export default function OnboardingSlideshow({
         className="relative w-full max-w-lg rounded-2xl border bg-background shadow-2xl mx-4 overflow-hidden"
       >
         {/* Close (session-only) */}
-        <button
+        <IconButton
+          label={t("onboarding.nav.closeForNow")}
+          unstyled
           type="button"
           onClick={handleClose}
           className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
-          aria-label={t("onboarding.nav.closeForNow")}
         >
           <X className="h-4 w-4" />
-        </button>
+        </IconButton>
 
         {pickingLanguage ? (
           <LanguageStep

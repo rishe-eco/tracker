@@ -19,6 +19,7 @@ import DodClarityWizard, {
   firstFlaggedStep,
 } from "./DodClarityWizard";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 export default function GoalForm() {
   const { t } = useTranslation();
@@ -161,18 +162,18 @@ export default function GoalForm() {
                       <span className="text-muted-foreground mx-1">—</span>
                       <span className="text-muted-foreground">{t(`dodClarity.${key}Question`)}</span>
                     </span>
-                    <button
+                    <IconButton
+                      label={t("dodClarity.tipsToggle")}
+                      unstyled
                       type="button"
                       onClick={() => {
                         const stepIdx = DIMENSION_KEYS.indexOf(key);
                         openWizard(stepIdx !== -1 ? stepIdx : 0);
                       }}
                       className="shrink-0 text-muted-foreground hover:text-foreground transition-colors"
-                      title={t("dodClarity.tipsToggle")}
-                      aria-label={t("dodClarity.tipsToggle")}
                     >
                       <Info className="h-3.5 w-3.5" />
-                    </button>
+                    </IconButton>
                   </li>
                 );
               })}

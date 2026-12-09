@@ -38,6 +38,7 @@ import { InlineEdit } from "~/components/ui/inline-edit";
 import NotesModal from "~/components/notes/NotesModal";
 import { LoadingBlock } from "~/components/ui/spinner";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 type ParsedProject = ProjectPreviewProps & {
   startDate: Date | null;
@@ -569,28 +570,24 @@ export default function ManageGoalPage() {
             <Badge variant="secondary">{t("goalsList.goalGroup")}</Badge>
           )}
         </div>
-        <Button
+        <IconButton
+          label={t("notes.openNotes")}
           type="button"
-          size="icon"
           variant="ghost"
           className="h-8 w-8 shrink-0"
           onClick={() => setNotesOpen(true)}
-          title={t("notes.openNotes")}
-          aria-label={t("notes.openNotes")}
         >
           <StickyNote className="h-4 w-4" />
-        </Button>
-        <Button
+        </IconButton>
+        <IconButton
+          label={t("goalManage.deleteGoal")}
           type="button"
-          size="icon"
           variant="ghost"
           className="h-8 w-8 text-destructive hover:text-destructive shrink-0"
           onClick={() => setDeleteGoalConfirmOpen(true)}
-          title={t("goalManage.deleteGoal")}
-          aria-label={t("goalManage.deleteGoal")}
         >
           <Trash2 className="h-4 w-4" />
-        </Button>
+        </IconButton>
       </div>
       {/* Row 2: add/link buttons — stacked on small, row with wrap on bigger */}
       <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2 text-base font-normal">
@@ -769,18 +766,18 @@ export default function ManageGoalPage() {
                         {t(`dodClarity.${key}Question`)}
                       </p>
                     </div>
-                    <button
+                    <IconButton
+                      label={t("dodClarity.tipsToggle")}
+                      unstyled
                       type="button"
                       className="ml-auto shrink-0 text-amber-400 hover:text-amber-600"
-                      title={t("dodClarity.tipsToggle")}
                       onClick={() => {
                         const stepIdx = DIMENSION_KEYS.indexOf(key);
                         openClarityWizard(stepIdx !== -1 ? stepIdx : 0);
                       }}
-                      aria-label={t("dodClarity.tipsToggle")}
                     >
                       <Info className="h-3.5 w-3.5" />
-                    </button>
+                    </IconButton>
                   </li>
                 ))}
               </ul>

@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "~/components/ui/button";
 import { ChevronDown, ChevronUp, CheckCircle2, Flag, X } from "lucide-react";
 import { cn } from "~/lib/utils";
+import { IconButton } from "~/components/ui/icon-button";
 
 export type DimensionKey =
   | "observability"
@@ -121,13 +122,14 @@ export default function DodClarityWizard({
         {/* Header */}
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b shrink-0">
           <span className="font-semibold text-sm">{t("dodClarity.wizardTitle")}</span>
-          <button
+          <IconButton
+            label={t("tools.close")}
+            unstyled
             onClick={onClose}
             className="text-muted-foreground hover:text-foreground transition-colors"
-            aria-label={t("tools.close")}
           >
             <X className="h-4 w-4" />
-          </button>
+          </IconButton>
         </div>
 
         {/* Step nav — all steps freely navigable */}

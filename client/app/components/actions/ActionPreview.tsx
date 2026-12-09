@@ -20,6 +20,7 @@ import CrossOutControl, { CrossedTitle } from "~/components/rhythm/CrossOutContr
 import NotSavedLine from "~/components/rhythm/NotSavedLine";
 import ActionRowActions from "~/components/rhythm/ActionRowActions";
 import type { ActionReturnState } from "./returnState";
+import { IconButton } from "~/components/ui/icon-button";
 
 /** Action with optional today-module fields (project, goal, milestone, estimatedTimeMinutes, startTimeOfDay). */
 export type ActionWithTodayFields = Action & {
@@ -315,16 +316,17 @@ export default function ActionPreview({
     >
       <div className="flex items-center gap-3 min-w-0 flex-1 basis-24">
         <div ref={infoRef} className="min-w-0 flex-1 flex items-center gap-1.5">
-          <button
+          <IconButton
+            label={t("actions.actionDetails")}
+            unstyled
             type="button"
             className="shrink-0 rounded p-0.5 text-muted-foreground hover:text-foreground hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring"
             onClick={() => setInfoBalloonOpen((o) => !o)}
             onMouseEnter={() => setInfoHover(true)}
             onMouseLeave={() => setInfoHover(false)}
-            aria-label={t("actions.actionDetails")}
           >
             <Info className="h-3.5 w-3.5" />
-          </button>
+          </IconButton>
           {(infoBalloonOpen || infoHover) && (
             <div
               className="absolute left-10 top-12 z-50 min-w-[180px] max-w-[320px] rounded-md border bg-popover px-3 py-2 text-sm shadow-md"

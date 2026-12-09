@@ -16,6 +16,7 @@ import { isValid } from "date-fns";
 import { useAppDate } from "~/i18n/useAppDate";
 import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 export default function MilestoneForm() {
   const { t } = useTranslation();
@@ -167,17 +168,15 @@ export default function MilestoneForm() {
       maxWidth="max-w-xl"
       actions={
         isEdit ? (
-          <Button
+          <IconButton
+            label={t("milestones.deleteMilestone")}
             type="button"
-            size="icon"
             variant="ghost"
             className="h-8 w-8 text-destructive hover:text-destructive ml-2"
             onClick={() => setDeleteConfirmOpen(true)}
-            title={t("milestones.deleteMilestone")}
-            aria-label={t("milestones.deleteMilestone")}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </IconButton>
         ) : undefined
       }
     >

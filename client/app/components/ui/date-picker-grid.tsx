@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { cn } from "~/lib/utils";
 import { useAppDate } from "~/i18n/useAppDate";
 import { buildMonthGrid } from "~/lib/monthGrid";
+import { IconButton } from "~/components/ui/icon-button";
 
 export type DatePickerGridProps = {
   /** The selected day, or null. */
@@ -63,23 +64,25 @@ export function DatePickerGrid({
   return (
     <div className={cn("p-3", className)}>
       <div className="mb-2 flex items-center justify-between">
-        <button
+        <IconButton
+          label={t("calendar.previous")}
+          unstyled
           type="button"
-          aria-label={t("calendar.previous")}
           onClick={() => setViewMonth((d) => dfns.addMonths(d, -1))}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted"
         >
           <PrevIcon className="h-4 w-4" aria-hidden />
-        </button>
+        </IconButton>
         <span className="text-sm font-medium">{fmt(viewMonth, "monthYear")}</span>
-        <button
+        <IconButton
+          label={t("calendar.next")}
+          unstyled
           type="button"
-          aria-label={t("calendar.next")}
           onClick={() => setViewMonth((d) => dfns.addMonths(d, 1))}
           className="inline-flex h-7 w-7 items-center justify-center rounded-md hover:bg-muted"
         >
           <NextIcon className="h-4 w-4" aria-hidden />
-        </button>
+        </IconButton>
       </div>
 
       <div className="grid grid-cols-7 gap-0.5 text-center">

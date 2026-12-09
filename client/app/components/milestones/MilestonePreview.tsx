@@ -7,6 +7,7 @@ import { isProjectDoneForGoal } from "../goals/GoalPreview";
 import { ChevronDown, ChevronRight, Pencil, Plus, Trash2, StickyNote } from "lucide-react";
 import { cn } from "~/lib/utils";
 import NotesModal from "~/components/notes/NotesModal";
+import { IconButton } from "~/components/ui/icon-button";
 
 export type MilestonePreviewProject = {
   id: string;
@@ -84,42 +85,38 @@ export default function MilestonePreview({
           )}
         </button>
         <span className="font-medium text-sm flex-1">{title}</span>
-        <Button
-          size="icon"
+        <IconButton
+          label={t("milestones.editMilestone")}
           variant="ghost"
           className="h-8 w-8"
           onClick={onEdit}
-          title={t("milestones.editMilestone")}
         >
           <Pencil className="h-4 w-4" />
-        </Button>
-        <Button
-          size="icon"
+        </IconButton>
+        <IconButton
+          label={t("notes.openNotes")}
           variant="ghost"
           className="h-8 w-8"
           onClick={() => setNotesOpen(true)}
-          title={t("notes.openNotes")}
         >
           <StickyNote className="h-4 w-4" />
-        </Button>
-        <Button
-          size="icon"
+        </IconButton>
+        <IconButton
+          label={t("projects.addProject")}
           variant="ghost"
           className="h-8 w-8"
           onClick={onAddProject}
-          title={t("projects.addProject")}
         >
           <Plus className="h-4 w-4" />
-        </Button>
-        <Button
-          size="icon"
+        </IconButton>
+        <IconButton
+          label={t("milestones.deleteMilestone")}
           variant="ghost"
           className="h-8 w-8 text-destructive hover:text-destructive"
           onClick={() => setShowDeleteChoices((v) => !v)}
-          title={t("milestones.deleteMilestone")}
         >
           <Trash2 className="h-4 w-4" />
-        </Button>
+        </IconButton>
       </div>
       {showDeleteChoices && (
         <div className="px-3 py-2 border-t bg-muted/30 space-y-2 text-sm">

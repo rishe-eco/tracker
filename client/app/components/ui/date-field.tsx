@@ -27,6 +27,7 @@ import { Input } from "./input";
 import { useAppDate } from "~/i18n/useAppDate";
 import { DatePickerGrid } from "./date-picker-grid";
 import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
+import { IconButton } from "~/components/ui/icon-button";
 
 /**
  * The subset of a change event the call sites actually read.
@@ -230,16 +231,17 @@ function JalaliDateField({
             (e.target as HTMLInputElement).blur();
           }}
         />
-        <button
+        <IconButton
+          label={t("calendarSystem.openPicker")}
+          unstyled
           type="button"
           disabled={disabled}
-          aria-label={t("calendarSystem.openPicker")}
           aria-expanded={open}
           onClick={() => setOpen((o) => !o)}
           className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-input text-muted-foreground transition-colors hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
         >
           <CalendarDays className="h-4 w-4" aria-hidden />
-        </button>
+        </IconButton>
       </div>
 
       {open && (

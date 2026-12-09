@@ -1053,7 +1053,9 @@
     "access": {
       "title": "Access list",
       "emailPlaceholder": "Add by email...",
-      "notFound": "No user found with that email address."
+      "notFound": "No user found with that email address.",
+      "remove": "Remove {{email}}",
+      "add": "Give access"
     },
     "searchPlaceholder": "Search entries...",
     "dateFrom": "From",
@@ -1062,7 +1064,10 @@
     "noEntriesFiltered": "No entries match the current filters.",
     "composerPlaceholder": "Write an entry... (Enter to submit, Shift+Enter for new line)",
     "addEntry": "Add entry",
-    "overrideTimestamp": "Override timestamp to now"
+    "overrideTimestamp": "Override timestamp to now",
+    "editTitle": "Edit title",
+    "editEntry": "Edit entry",
+    "archiveEntry": "Archive entry"
   },
   "apiTokens": {
     "title": "API tokens",

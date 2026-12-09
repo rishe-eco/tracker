@@ -14,6 +14,7 @@ import {
   SET_DEFAULT_JOURNAL,
 } from "~/api/queries";
 import { LoadingBlock } from "~/components/ui/spinner";
+import { IconButton } from "~/components/ui/icon-button";
 
 type JournalSummary = {
   id: string;
@@ -219,25 +220,26 @@ export default function JournalsListPage() {
                       onClick={(e) => e.stopPropagation()}
                     >
                       {!journal.isDefault && !journal.isArchived && (
-                        <Button
+                        <IconButton
+                          label={t("journals.setDefault")}
                           size="sm"
                           variant="ghost"
                           className="h-7 px-2 text-xs"
                           onClick={() => handleSetDefault(journal.id)}
-                          title={t("journals.setDefault")}
                         >
                           <Star className="h-3.5 w-3.5" />
-                        </Button>
+                        </IconButton>
                       )}
                       {!journal.isArchived && (
-                        <Button
+                        <IconButton
+                          label={t("journals.archiveJournal")}
                           size="sm"
                           variant="ghost"
                           className="h-7 px-2 text-xs text-muted-foreground"
                           onClick={() => handleArchive(journal.id)}
                         >
                           <Archive className="h-3.5 w-3.5" />
-                        </Button>
+                        </IconButton>
                       )}
                     </div>
                   </div>

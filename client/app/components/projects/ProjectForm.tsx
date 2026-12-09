@@ -17,6 +17,7 @@ import { Pencil, Trash2 } from "lucide-react";
 import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { cn } from "~/lib/utils";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 type GoalOption = { id: string; title: string; milestones: { id: string; title: string }[] };
 
@@ -281,17 +282,15 @@ export default function ProjectForm() {
       title={isEdit ? t("projects.editProject") : t("projects.newProject")}
       actions={
         isEdit ? (
-          <Button
+          <IconButton
+            label={t("projects.deleteProject")}
             type="button"
-            size="icon"
             variant="ghost"
             className="h-8 w-8 text-destructive hover:text-destructive ml-2"
             onClick={() => setDeleteConfirmOpen(true)}
-            title={t("projects.deleteProject")}
-            aria-label={t("projects.deleteProject")}
           >
             <Trash2 className="h-4 w-4" />
-          </Button>
+          </IconButton>
         ) : undefined
       }
     >

@@ -34,6 +34,7 @@ import {
 } from "~/api/queries";
 import { LoadingBlock } from "~/components/ui/spinner";
 import { useSubmitGuard, useKeyedSubmitGuard } from "~/utils/useSubmitGuard";
+import { IconButton } from "~/components/ui/icon-button";
 
 type JournalDetail = {
   id: string;
@@ -258,13 +259,14 @@ export default function JournalDetailPage() {
   ) : (
     <div className="flex items-center gap-2 group">
       <span>{journal.title}</span>
-      <button
-        type="button"
+      <IconButton
+        unstyled
+        label={t("journals.editTitle")}
         onClick={() => { setTitleDraft(journal.title); setEditingTitle(true); }}
-        className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
+        className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 text-muted-foreground hover:text-foreground transition-opacity"
       >
         <Pencil className="h-4 w-4" />
-      </button>
+      </IconButton>
     </div>
   );
 
@@ -275,22 +277,22 @@ export default function JournalDetailPage() {
       actions={
         <div className="flex items-center gap-1">
           {!journal.isDefault && !journal.isArchived && (
-            <Button size="sm" variant="ghost" onClick={handleSetDefault} loading={journalBusy} title={t("journals.setDefault")}>
+            <IconButton label={t("journals.setDefault")} size="sm" variant="ghost" onClick={handleSetDefault} loading={journalBusy}>
               <Star className="h-4 w-4" />
-            </Button>
+            </IconButton>
           )}
           {journal.isDefault && (
             <Star className="h-4 w-4 text-primary" fill="currentColor" />
           )}
-          <Button
+          <IconButton
+            label={t("journals.settings.title")}
             size="sm"
             variant="ghost"
             onClick={() => setShowSettings((v) => !v)}
             className={showSettings ? "bg-accent" : ""}
-            aria-label={t("journals.settings.title")}
           >
             <Settings className="h-4 w-4" />
-          </Button>
+          </IconButton>
         </div>
       }
     >
@@ -325,7 +327,8 @@ export default function JournalDetailPage() {
                   <li key={a.id} className="flex items-center justify-between text-sm">
                     <span>{a.userEmail}</span>
                     {journal.accessList.length > 1 && (
-                      <Button
+                      <IconButton
+                        label={t("journals.access.remove", { email: a.userEmail })}
                         size="sm"
                         variant="ghost"
                         className="h-6 w-6 p-0 text-muted-foreground"
@@ -333,7 +336,7 @@ export default function JournalDetailPage() {
                         loading={isAccessBusy(a.userEmail)}
                       >
                         <X className="h-3.5 w-3.5" />
-                      </Button>
+                      </IconButton>
                     )}
                   </li>
                 ))}
@@ -346,9 +349,10 @@ export default function JournalDetailPage() {
                   onKeyDown={(e) => e.key === "Enter" && handleAddAccess()}
                   className="h-8 text-sm"
                 />
-                <Button size="sm" onClick={handleAddAccess} disabled={!accessEmail.trim() || addingAccess} loading={isAccessBusy("add")}>
+                <IconButton
+ label={t("journals.access.add")} size="sm" onClick={handleAddAccess} disabled={!accessEmail.trim() || addingAccess} loading={isAccessBusy("add")}>
                   <UserPlus className="h-3.5 w-3.5" />
-                </Button>
+                </IconButton>
               </div>
               {accessError && <p className="text-xs text-destructive">{accessError}</p>}
             </div>
@@ -459,7 +463,8 @@ export default function JournalDetailPage() {
                       </span>
                       {!entry.isArchived && (
                         <div className="flex items-center gap-1">
-                          <Button
+                          <IconButton
+                            label={t("journals.editEntry")}
                             size="sm"
                             variant="ghost"
                             className="h-6 w-6 p-0 text-muted-foreground"
@@ -470,8 +475,9 @@ export default function JournalDetailPage() {
                             }}
                           >
                             <Pencil className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button
+                          </IconButton>
+                          <IconButton
+                            label={t("journals.archiveEntry")}
                             size="sm"
                             variant="ghost"
                             className="h-6 w-6 p-0 text-muted-foreground"
@@ -479,7 +485,7 @@ export default function JournalDetailPage() {
                             loading={isEntryBusy(entry.id)}
                           >
                             <Archive className="h-3.5 w-3.5" />
-                          </Button>
+                          </IconButton>
                         </div>
                       )}
                     </div>
