@@ -5,7 +5,7 @@
  * actions list.
  */
 export type ActionReturnState =
-  | { from: "project"; projectId: string }
+  | { from: "project"; projectId: string; goalId?: string }
   | { from: "goal"; goalId: string; milestoneId?: string }
   | { from: "today" }
   | { from: "focus" }
@@ -24,6 +24,15 @@ export function actionReturnPath(state: unknown): string {
   if (s?.from === "focus") return "/focus";
   if (s?.from === "session") return "/session";
   return "/activities/actions";
+}
+
+/**
+ * The location state to go back with. A project opened from a goal keeps that
+ * goal, so the project's own Back still leads to the goal.
+ */
+export function actionReturnNavState(state: unknown): { from: "goal"; goalId: string } | undefined {
+  const s = asReturnState(state);
+  return s?.from === "project" && s.goalId ? { from: "goal", goalId: s.goalId } : undefined;
 }
 
 export function actionReturnLabel(state: unknown, t: (k: string) => string): string {

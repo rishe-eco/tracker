@@ -411,7 +411,11 @@ export default function ProjectForm() {
 
         {actions.map((a, i) => (
           <div key={i} className="relative">
-            <ActionPreview action={a} onDelete={() => { handleDeleteAction(i) }} />
+            <ActionPreview
+              action={a}
+              onDelete={() => { handleDeleteAction(i) }}
+              returnTo={id ? { from: "project", projectId: id, goalId: returnGoalId } : undefined}
+            />
           </div>
         ))}
 

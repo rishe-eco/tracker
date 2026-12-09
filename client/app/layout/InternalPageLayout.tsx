@@ -5,7 +5,7 @@ import { cn } from "~/lib/utils";
 
 type InternalPageLayoutProps = {
   /** Optional back link (shown at top for navigation). */
-  backLink?: { to: string; label: string };
+  backLink?: { to: string; label: string; state?: unknown };
   /** Page title (e.g. "Edit Project", "New Action"). */
   title: ReactNode;
   /** Optional actions (buttons) next to the title. */
@@ -36,7 +36,7 @@ export default function InternalPageLayout({
       <div className="flex-shrink-0 pt-4 px-4 md:pt-6 md:px-6">
         {backLink && (
           <Button variant="ghost" size="sm" className="-ml-2 mb-2" asChild>
-            <Link to={backLink.to}>{backLink.label}</Link>
+            <Link to={backLink.to} state={backLink.state}>{backLink.label}</Link>
           </Button>
         )}
         {/* Title and optional actions — w-full so custom title content can span and push actions to the right */}

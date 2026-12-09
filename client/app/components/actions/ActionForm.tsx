@@ -19,7 +19,7 @@ import { parseDateOnly, toLocalDateString } from "~/utils/dateUtils";
 import { useSubmitGuard } from "~/utils/useSubmitGuard";
 import { useTranslation } from "react-i18next";
 import ReviewSettingField, { type ReviewSetting } from "~/components/rhythm/ReviewSettingField";
-import { actionReturnLabel, actionReturnPath } from "./returnState";
+import { actionReturnLabel, actionReturnNavState, actionReturnPath } from "./returnState";
 
 const MAX_ESTIMATED_MINUTES = 24 * 60; // 24 hours
 
@@ -43,6 +43,7 @@ export default function ActionForm() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const returnTo = actionReturnPath(location.state);
+  const returnState = actionReturnNavState(location.state);
   const backLabel = actionReturnLabel(location.state, t);
   const stateProjectId =
     location.state &&
@@ -240,7 +241,7 @@ export default function ActionForm() {
           // at submit time, including edits the user made to that starting set.
           await call({ query: SET_ACTION_TAGS, variables: { actionId: res.addAction.id, tagIds } });
         }
-        if (res?.updateAction ?? res?.addAction) navigate(returnTo);
+        if (res?.updateAction ?? res?.addAction) navigate(returnTo, { state: returnState });
       } catch (error) {
         console.error("Failed to submit action:", error);
       }
@@ -248,7 +249,7 @@ export default function ActionForm() {
   };
 
   function handleCancel() {
-    navigate(returnTo);
+    navigate(returnTo, { state: returnState });
   }
 
   const statusKey = getStatusKey();
@@ -262,14 +263,14 @@ export default function ActionForm() {
     await runDelete(async () => {
       await call({ query: DELETE_ACTION, variables: { id } });
       setDeleteConfirmOpen(false);
-      navigate(returnTo);
+      navigate(returnTo, { state: returnState });
     });
   };
 
   if (isEdit) {
     return (
       <InternalPageLayout
-        backLink={{ to: returnTo, label: backLabel }}
+        backLink={{ to: returnTo, label: backLabel, state: returnState }}
         title={t("actions.editTitle")}
         actions={
           <Button
@@ -479,7 +480,7 @@ export default function ActionForm() {
 
   return (
     <InternalPageLayout
-      backLink={{ to: returnTo, label: backLabel }}
+      backLink={{ to: returnTo, label: backLabel, state: returnState }}
       title={t("actions.addTitle")}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
