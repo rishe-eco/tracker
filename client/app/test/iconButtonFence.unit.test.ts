@@ -47,7 +47,7 @@ describe("iconButtonFence: every icon button has a label and a tooltip (feedback
     expect(iconButtonViolations(`<button type="button" aria-label="x">{open ? <X /> : null}</button>`)).toHaveLength(1);
     expect(iconButtonViolations(`<button type="button">{busy && <Spinner />}</button>`)).toHaveLength(1);
     expect(iconButtonViolations(`<IconButton label="" onClick={go}><X /></IconButton>`)).toEqual(["1: IconButton with an empty label"]);
-    expect(iconButtonViolations(`<IconButton label={t("a")}><X /></IconButton>`)).toEqual([]);
+    expect(iconButtonViolations(`<IconButton label={name}><X /></IconButton>`)).toEqual([]);
     expect(iconButtonViolations(`<Button><Plus /> Add</Button>`)).toEqual([]);
   });
 });
