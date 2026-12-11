@@ -7,6 +7,7 @@
  */
 import type { PrismaClient } from "@prisma/client";
 import { toDateKey } from "../focusPeriods";
+import { normalizeEmail } from "../../utils/email";
 
 /** The most characters of any one string a tool returns (spec §2.2 row, build plan §5 AA2). */
 export const MAX_TEXT_CHARS = 2000;
@@ -16,15 +17,14 @@ export interface SightUser {
   email: string;
 }
 
-const normalizeEmail = (email: string): string => email.trim().toLowerCase();
-
 /**
  * The ids of the journals the assistant may read: those whose access list holds
  * the person's email and exactly one distinct email. Emails are compared trimmed
- * and lower-cased, in code, because the app stores them as typed and SQLite has
- * no case-insensitive mode. A journal with any second address on its list is out,
- * archived or not, and so is the default journal when it is shared. So is one with a
- * row that is exactly another account's address, though it lower-cases to the person's.
+ * and lower-cased, in code: the app stores them that way (`normalizeEmail`), and
+ * comparing that way here too means a row written around it still counts as the
+ * same address. A journal with any second address on its list is out, archived or
+ * not, and so is the default journal when it is shared. So is one with a row that
+ * is exactly another account's address, though it lower-cases to the person's.
  *
  * Called on every journal read, never cached (AC-15): a journal shared between
  * two calls is gone from the second.
@@ -42,9 +42,11 @@ export async function sight(prisma: PrismaClient, user: SightUser): Promise<stri
     const emails = new Set(j.accessList.map((a) => normalizeEmail(a.userEmail)));
     return emails.size === 1 && emails.has(me);
   });
-  // `register` stores the email as typed and `User.email` is unique case-sensitively, so
-  // another account can hold an address that differs from the person's only in case. A row
-  // that is exactly another account's address is that account's, whatever lower-casing says.
+  // Defence in depth. `register` now stores addresses normalised and the
+  // `normalize_user_emails` migration fails on case-twins, but `User.email` is unique
+  // case-sensitively, so a row written around both could still hold another account's
+  // address in another case. A row that is exactly another account's address is that
+  // account's, whatever lower-casing says.
   const raw = [...new Set(onlyMe.flatMap((j) => j.accessList.map((a) => a.userEmail)))];
   if (raw.length === 0) return [];
   const others = await prisma.user.findMany({ where: { email: { in: raw }, id: { not: user.id } }, select: { email: true } });

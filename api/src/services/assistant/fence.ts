@@ -4,6 +4,7 @@
  * `.test` top-level domain.
  */
 import type { ProviderMeta } from "./config";
+import { normalizeEmail } from "../../utils/email";
 
 /**
  * True for `local@something.test`. Tolerant of what a person or a script might
@@ -13,7 +14,7 @@ import type { ProviderMeta } from "./config";
  */
 export function isTestAccount(email: string | null | undefined): boolean {
   if (typeof email !== "string") return false;
-  let value = email.trim().toLowerCase();
+  let value = normalizeEmail(email);
   if (value.endsWith(".")) value = value.slice(0, -1);
   const at = value.lastIndexOf("@");
   if (at < 1) return false;

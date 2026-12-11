@@ -9,6 +9,7 @@
 import { PrismaClient } from "@prisma/client";
 import { assertDateKey } from "../services/rhythm/days";
 import { formatGateReport, gateReport, loadGateData } from "../services/rhythm/gateReport";
+import { normalizeEmail } from "../utils/email";
 
 function arg(name: string): string | undefined {
   const i = process.argv.indexOf(`--${name}`);
@@ -21,7 +22,7 @@ async function main(): Promise<void> {
     const email = arg("email");
     const from = arg("from");
     assertDateKey(from);
-    const user = email ? await prisma.user.findUnique({ where: { email } }) : null;
+    const user = email ? await prisma.user.findUnique({ where: { email: normalizeEmail(email) } }) : null;
     if (!user) throw new Error("No user with that email.");
     const data = await loadGateData(prisma, user.id, from);
     console.log(formatGateReport(gateReport(data, from)));

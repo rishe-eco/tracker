@@ -10,6 +10,7 @@
  */
 import { PrismaClient } from "@prisma/client";
 import { allowFeature, FEATURE_KEYS, isFeatureKey, revokeFeature } from "../services/assistant/features";
+import { normalizeEmail } from "../utils/email";
 
 function arg(argv: string[], name: string): string | undefined {
   const i = argv.indexOf(`--${name}`);
@@ -19,7 +20,8 @@ function arg(argv: string[], name: string): string | undefined {
 /** Returns the exit code. `argv` is the arguments after the script's name. */
 export async function run(argv: string[], prisma: PrismaClient): Promise<number> {
   const verb = argv[0];
-  const email = arg(argv, "email")?.trim();
+  const typed = arg(argv, "email");
+  const email = typed === undefined ? undefined : normalizeEmail(typed);
   const key = arg(argv, "key");
   if ((verb !== "allow" && verb !== "revoke") || !email || !key) {
     console.error("Usage: assistantFeature <allow|revoke> --email <email> --key <key>");
@@ -29,9 +31,7 @@ export async function run(argv: string[], prisma: PrismaClient): Promise<number>
     console.error(`Unknown feature key. Known: ${FEATURE_KEYS.join(", ")}.`);
     return 1;
   }
-  const user =
-    (await prisma.user.findUnique({ where: { email }, select: { id: true } })) ??
-    (await prisma.user.findUnique({ where: { email: email.toLowerCase() }, select: { id: true } }));
+  const user = await prisma.user.findUnique({ where: { email }, select: { id: true } });
   if (!user) {
     console.error("No user with that email.");
     return 1;

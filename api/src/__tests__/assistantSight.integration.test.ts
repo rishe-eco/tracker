@@ -362,8 +362,9 @@ describe("journals are read through sight on every call (AC-15)", () => {
     expect(await sight(prisma, me)).not.toContain(ids.privateJournal);
   });
 
-  // `register` stores the email as typed and `User.email` is unique case-sensitively, so two
-  // accounts can differ only in case. Lower-casing must not make them one person.
+  // `User.email` is unique case-sensitively, so two rows written around `normalizeEmail` (or
+  // before the `normalize_user_emails` migration) can differ only in case. Lower-casing must
+  // not make them one person: sight's guard is defence in depth.
   it("another account whose email differs only in case never brings its journal into sight, nor sees the person's", async () => {
     const twin = await prisma.user.create({ data: { email: SEED_EMAIL.toUpperCase(), name: "Twin", password: "x" } });
     const twinUser = { id: twin.id, email: twin.email };
