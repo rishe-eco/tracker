@@ -103,3 +103,5 @@ Checklist grades. ยง1's ownership, daily flow, dead session and content packs, ย
 - **The seeded rows in their screens** (lane part 6): read through the queries those screens call, over HTTP, not in a browser. AA1 has no screen; the first assistant stage with one signs in as this account.
 - **The live providers:** none here; owed to AA11 (above).
 - **The live site after the deploy:** past the ceiling, the founder's (AA1b, open-work).
+
+**Deployed** 2026-12-11 (AA1b): `main` fast-forwarded to `74c2860` and pushed; the push run stopped at exit 2 because `api/.env.example` changed (https://github.com/rishe-eco/tracker/actions/runs/48793889943). Nothing was added to the box's `.env`; after the founder's `git pull --ff-only` on the box, **Run workflow** ended `DEPLOYED 74c286014f9ae1d3505f49bba4894ba0d18adf3f`: https://github.com/rishe-eco/tracker/actions/runs/48798935532.
