@@ -94,7 +94,7 @@ export const READ_TOOLS: RegisteredTool[] = [
     ),
     handler: getJournalEntries,
   },
-  { name: "list_noticing", description: "The person's Noticing sittings and what they noticed.", parameters: schema({ limit: LIMIT_PROP }), handler: listNoticing },
+  { name: "list_noticing", description: "The person's Noticing: the day-one frame, and each sitting's passes (place, what they saw, the need, the small thing and what they had to give). Never the people named, the catches or the Reflect handoff.", parameters: schema({ limit: LIMIT_PROP }), handler: listNoticing },
   {
     name: "list_feelings_needs_loop",
     description: "The person's Feelings & Needs sittings and what they wrote.",

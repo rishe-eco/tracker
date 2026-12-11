@@ -87,6 +87,7 @@ beforeEach(async () => {
   await prisma.noticingSitting.create({
     data: { userId: o.id, completedAt: NOW, entries: { create: { passIndex: 0, observation: OTHER_MARKER } } },
   });
+  await prisma.noticingFrame.create({ data: { userId: o.id, moment: OTHER_MARKER } });
   await prisma.loopSitting.create({
     data: { userId: o.id, completedAt: NOW, entries: { create: { passIndex: 0, smallAction: OTHER_MARKER } } },
   });
@@ -238,17 +239,34 @@ describe("each tool returns the person's rows (AC-12)", () => {
   it("Noticing and the loop, without the Reflect handoff or the people", async () => {
     const n = (await call("list_noticing")).sittings;
     expect(n).toHaveLength(1);
-    expect(n[0].entries[0]).toEqual({ passIndex: 0, place: "the market", observation: "She slowed at the stall and smiled.", need: "connection", smallThing: null });
+    expect(n[0].entries[0]).toEqual({ passIndex: 0, place: "the market", observation: "She slowed at the stall and smiled.", need: "connection", smallThing: null, capacityTags: null });
     const l = (await call("list_feelings_needs_loop")).sittings;
     expect(l[0].entries[0]).toMatchObject({ feelingWord: "nervous", need: "support", smallAction: "Ask my partner to come on the first Saturday." });
   });
 
-  it("the Noticing tool leaves out motiveNote and person", async () => {
+  it("the Noticing tool returns the frame and what the person had, never the person, the catches or the handoff", async () => {
     const sitting = await prisma.noticingSitting.findFirstOrThrow({ where: { userId: me.id } });
-    await prisma.noticingEntry.create({ data: { sittingId: sitting.id, passIndex: 1, person: "NAMED-NEIGHBOUR", motiveNote: "HANDOFF-ANSWER" } });
-    const text = JSON.stringify(await call("list_noticing"));
+    await prisma.noticingEntry.create({
+      data: {
+        sittingId: sitting.id,
+        passIndex: 1,
+        person: "NAMED-NEIGHBOUR",
+        smallThing: "Carried her crate to the car.",
+        capacityTags: JSON.stringify({ hands: ["lifting"] }),
+        motiveNote: "HANDOFF-ANSWER",
+        caughtTypes: JSON.stringify(["CAUGHT-TYPE-READ"]),
+      },
+    });
+    await prisma.noticingFrame.create({
+      data: { userId: me.id, moment: "A friend went quiet at dinner.", unsaidNeed: "rest", visibleCues: JSON.stringify(["went-quiet"]), completedAt: NOW },
+    });
+    const result = await call("list_noticing");
+    expect(result.frame).toMatchObject({ moment: "A friend went quiet at dinner.", unsaidNeed: "rest", visibleCues: ["went-quiet"], wishedInstead: false });
+    expect(result.sittings[0].entries[1]).toMatchObject({ smallThing: "Carried her crate to the car.", capacityTags: { hands: ["lifting"] } });
+    const text = JSON.stringify(result);
     expect(text).not.toContain("NAMED-NEIGHBOUR");
     expect(text).not.toContain("HANDOFF-ANSWER");
+    expect(text).not.toContain("CAUGHT-TYPE-READ");
   });
 });
 

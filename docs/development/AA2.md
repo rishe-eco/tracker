@@ -116,3 +116,5 @@ Checklist grades. These don't apply, because AA2 has no resolver, no screen, no 
 - **The live site after the deploy:** past the ceiling; the founder's (open-work).
 
 **Deployed** 2026-12-11: `main` fast-forwarded to `652453a` (carrying `bf3d43f`) and pushed; the push run ended `DEPLOYED 652453a8557677898bd76b40def1f204e99adf9a`: https://github.com/rishe-eco/tracker/actions/runs/48805551574.
+
+**After the deploy** (2026-12-11, the founder): no `revise` of AC-12; `list_noticing` was completed instead. It now returns the day-one frame, `wasPrompted` and each pass's `capacityTags`. It still leaves out `motiveNote` (AC-13), `person` (Noticing's spec §7: no second reader) and `caughtTypes` with `NoticingState` (never aggregated, never shown). `assistantSight.integration` covers it, and the new assertions failed on the earlier tool first.
