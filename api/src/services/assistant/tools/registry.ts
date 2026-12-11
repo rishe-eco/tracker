@@ -35,7 +35,7 @@ const range = {
 
 export const READ_TOOLS: RegisteredTool[] = [
   { name: "list_goals", description: "The person's goals, each with its milestones.", parameters: schema({ limit: LIMIT_PROP }), handler: listGoals },
-  { name: "get_goal", description: "One goal with its milestones, projects and child goals.", parameters: schema({ goalId: id("goal") }, ["goalId"]), handler: getGoal },
+  { name: "get_goal", description: "One goal with its milestones (each with its projects), the projects directly under the goal, and its child goals.", parameters: schema({ goalId: id("goal") }, ["goalId"]), handler: getGoal },
   {
     name: "list_projects",
     description: "The person's projects, all or under one goal.",

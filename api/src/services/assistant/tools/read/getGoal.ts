@@ -16,8 +16,20 @@ export const handle: ReadHandler = async (prisma, user, rawArgs) => {
       parentMilestoneId: true,
       startDate: true,
       endDate: true,
-      milestones: { select: { id: true, title: true, doa: true, order: true, isLast: true, predictionDate: true }, orderBy: { order: "asc" } },
-      projects: { select: { id: true, title: true, dod: true, milestoneId: true }, orderBy: { createdAt: "asc" }, take: 100 },
+      // A project hangs off the goal or one of its milestones, never both: each comes back where it hangs.
+      milestones: {
+        select: {
+          id: true,
+          title: true,
+          doa: true,
+          order: true,
+          isLast: true,
+          predictionDate: true,
+          projects: { select: { id: true, title: true, dod: true }, orderBy: { createdAt: "asc" }, take: 100 },
+        },
+        orderBy: { order: "asc" },
+      },
+      projects: { select: { id: true, title: true, dod: true }, orderBy: { createdAt: "asc" }, take: 100 },
       childGoals: { select: { id: true, title: true }, orderBy: { createdAt: "asc" }, take: 100 },
     },
   });

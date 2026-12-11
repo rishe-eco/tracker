@@ -161,6 +161,9 @@ describe("each tool returns the person's rows (AC-12)", () => {
     const got = (await call("get_goal", { goalId: ids.goal })).goal;
     expect(got.title).toBe("Launch the garden stall");
     expect(got.projects.map((p: any) => p.title)).toEqual([]); // "Build the stand" hangs off a milestone, not the goal
+    // ...so it comes back under that milestone, or the goal would read as having no projects.
+    expect(got.milestones.find((m: any) => m.title === "First stand built").projects.map((p: any) => p.title)).toEqual(["Build the stand"]);
+    expect(got.milestones.find((m: any) => m.title === "Stall launched").projects).toEqual([]);
     const projects = (await call("list_projects")).projects;
     expect(projects.map((p: any) => p.title).sort()).toEqual(["Build the stand", "Pick the reading list"]);
     expect((await call("list_projects", { goalId: ids.goal })).projects.map((p: any) => p.title)).toEqual(["Build the stand"]);
