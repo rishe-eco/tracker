@@ -4,7 +4,7 @@ Root's goal-execution app, and the staging ground where pillar prototypes are bu
 
 ## Read first
 
-1. **`tracker/canon/02-architecture/04-conventions.md`** in `rishe-eco/root-sot`: thirteen rules, each with the bug it prevents. It's the file that most prevents mistakes, and this file doesn't repeat it.
+1. **`tracker/canon/02-architecture/04-conventions.md`** in `rishe-eco/root-sot`: fourteen rules, each with the bug it prevents. It's the file that most prevents mistakes, and this file doesn't repeat it.
 2. The rest of the canon is beside it in `tracker/canon/`: the data model, the API and the frontend (`02-architecture/`), testing (`03-engineering/01-testing.md`), and what is built and broken (`04-roadmap/`).
 3. On *what Tracker should become*, the spec wins; on *what it is now*, this repo wins.
 
