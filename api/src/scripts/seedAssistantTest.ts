@@ -78,8 +78,12 @@ export async function seedAssistantTest(prisma: PrismaClient, opts: SeedOptions)
   await prisma.milestone.create({
     data: { goalId: goal.id, title: "Stall launched", doa: "Opening day is done.", order: 1, isLast: true },
   });
-  await prisma.goal.create({
+  const books = await prisma.goal.create({
     data: { userId, title: "Read twelve books", dod: "Twelve books finished by the end of the year." },
+  });
+  // A second project straight under a goal, so both project scopes exist (found at verify AA1).
+  await prisma.project.create({
+    data: { userId, title: "Pick the reading list", dod: "Twelve titles chosen.", goalId: books.id },
   });
   const project = await prisma.project.create({
     data: { userId, title: "Build the stand", dod: "A folding stand that fits the car.", milestoneId: milestone.id },

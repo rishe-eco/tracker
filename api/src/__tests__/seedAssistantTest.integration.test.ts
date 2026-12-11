@@ -56,7 +56,11 @@ describe("the seed creates the account and its rows (AC-23)", () => {
     const goal = await prisma.goal.findFirstOrThrow({ where: { userId, title: { contains: "stall" } }, include: { milestones: true } });
     expect(goal.milestones.length).toBeGreaterThanOrEqual(2);
     expect(goal.milestones.filter((m) => m.isLast)).toHaveLength(1);
-    expect(await prisma.project.count({ where: { userId } })).toBe(1);
+    // AC-23 says projects: one under a milestone and one straight under a goal, both scopes (found at verify AA1).
+    const projects = await prisma.project.findMany({ where: { userId } });
+    expect(projects.length).toBeGreaterThanOrEqual(2);
+    expect(projects.some((p) => p.milestoneId && !p.goalId)).toBe(true);
+    expect(projects.some((p) => p.goalId && !p.milestoneId)).toBe(true);
 
     const actions = await prisma.action.findMany({ where: { userId }, orderBy: { tbd: "asc" } });
     const today = toDateKey(NOW);
