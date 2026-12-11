@@ -17,6 +17,8 @@ import {
 import { isTestAccount } from "../services/assistant/fence";
 import { toDateKey } from "../services/focusPeriods";
 import { addDays } from "../services/rhythm/days";
+import { rhythmStatus } from "../services/rhythm/rhythmState";
+import { isFrameDone as isLoopFrameDone } from "../services/feelingsNeeds/state";
 
 const NOW = new Date("2031-03-10T09:00:00.000Z");
 const PASSWORD = "a-test-only-password";
@@ -77,6 +79,19 @@ describe("the seed creates the account and its rows (AC-23)", () => {
     expect(await prisma.noticingEntry.count()).toBe(1);
     expect(await prisma.loopSitting.count({ where: { userId } })).toBe(1);
     expect(await prisma.loopEntry.count()).toBe(1);
+  });
+
+  it("the session and loop rows read as their services read them (found at verify AA1)", async () => {
+    const { userId } = await seed();
+    const today = toDateKey(NOW);
+    const session = await prisma.rhythmSession.findFirstOrThrow({ where: { userId } });
+    // finishSession writes the state's next due date; without it the rhythm reads "first", as if no session ever completed.
+    const status = await rhythmStatus(prisma, userId, today);
+    expect(status.state).not.toBe("first");
+    expect(status.nextDueKey).toBe(session.nextDateKey);
+    expect(status.switchDateKey <= session.dateKey).toBe(true);
+    // The loop's startSitting refuses before the Day-1 frame, so a completed sitting implies one.
+    expect(await isLoopFrameDone(prisma, userId)).toBe(true);
   });
 
   it("an unshared journal and a shared one, the shared list holding the founder and the partner", async () => {

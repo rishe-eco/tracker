@@ -133,6 +133,11 @@ export async function seedAssistantTest(prisma: PrismaClient, opts: SeedOptions)
       completedAt: dateKeyToDate(sessionDay),
     },
   });
+  // What ensureRhythm and finishSession leave behind: a switch date no later than the
+  // session, and the next due date. Without it the rhythm reads "first" (found at verify AA1).
+  await prisma.rhythmState.create({
+    data: { userId, switchDateKey: addDays(sessionDay, -3), spacingDays: 3, nextDueKey: addDays(sessionDay, 3) },
+  });
 
   // Journals: the access list is what the app reads (createJournal writes the creator's email onto it).
   await prisma.journal.create({
@@ -178,6 +183,8 @@ export async function seedAssistantTest(prisma: PrismaClient, opts: SeedOptions)
     },
   });
   await ensureLoopState(prisma, userId);
+  // The loop's startSitting refuses before the Day-1 frame, so a completed sitting implies one (found at verify AA1).
+  await prisma.frameCompletion.create({ data: { userId } });
   await prisma.loopSitting.create({
     data: {
       userId,
