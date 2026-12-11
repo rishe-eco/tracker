@@ -23,7 +23,8 @@ const normalizeEmail = (email: string): string => email.trim().toLowerCase();
  * the person's email and exactly one distinct email. Emails are compared trimmed
  * and lower-cased, in code, because the app stores them as typed and SQLite has
  * no case-insensitive mode. A journal with any second address on its list is out,
- * archived or not, and so is the default journal when it is shared.
+ * archived or not, and so is the default journal when it is shared. So is one with a
+ * row that is exactly another account's address, though it lower-cases to the person's.
  *
  * Called on every journal read, never cached (AC-15): a journal shared between
  * two calls is gone from the second.
@@ -37,12 +38,18 @@ export async function sight(prisma: PrismaClient, user: SightUser): Promise<stri
     where: { accessList: { some: { userEmail: { contains: me } } } },
     select: { id: true, accessList: { select: { userEmail: true } } },
   });
-  return candidates
-    .filter((j) => {
-      const emails = new Set(j.accessList.map((a) => normalizeEmail(a.userEmail)));
-      return emails.size === 1 && emails.has(me);
-    })
-    .map((j) => j.id);
+  const onlyMe = candidates.filter((j) => {
+    const emails = new Set(j.accessList.map((a) => normalizeEmail(a.userEmail)));
+    return emails.size === 1 && emails.has(me);
+  });
+  // `register` stores the email as typed and `User.email` is unique case-sensitively, so
+  // another account can hold an address that differs from the person's only in case. A row
+  // that is exactly another account's address is that account's, whatever lower-casing says.
+  const raw = [...new Set(onlyMe.flatMap((j) => j.accessList.map((a) => a.userEmail)))];
+  if (raw.length === 0) return [];
+  const others = await prisma.user.findMany({ where: { email: { in: raw }, id: { not: user.id } }, select: { email: true } });
+  const theirs = new Set(others.map((u) => u.email));
+  return onlyMe.filter((j) => !j.accessList.some((a) => theirs.has(a.userEmail))).map((j) => j.id);
 }
 
 function cut(text: string): string {

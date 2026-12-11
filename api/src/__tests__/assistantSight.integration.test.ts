@@ -359,6 +359,30 @@ describe("journals are read through sight on every call (AC-15)", () => {
     expect(await sight(prisma, me)).not.toContain(ids.privateJournal);
   });
 
+  // `register` stores the email as typed and `User.email` is unique case-sensitively, so two
+  // accounts can differ only in case. Lower-casing must not make them one person.
+  it("another account whose email differs only in case never brings its journal into sight, nor sees the person's", async () => {
+    const twin = await prisma.user.create({ data: { email: SEED_EMAIL.toUpperCase(), name: "Twin", password: "x" } });
+    const twinUser = { id: twin.id, email: twin.email };
+    const twinsOwn = await prisma.journal.create({
+      data: { title: "Twin's own", accessList: { create: [{ userEmail: twin.email }] }, entries: { create: [{ body: "TWIN-TEXT" }] } },
+    });
+    // The twin shares a journal with the person, as `addJournalAccess` would (it stores the lower-cased address).
+    const twinShared = await prisma.journal.create({
+      data: { title: "Twin shared", accessList: { create: [{ userEmail: twin.email }, { userEmail: SEED_EMAIL }] }, entries: { create: [{ body: "TWIN-TEXT" }] } },
+    });
+    const mine = await sight(prisma, me);
+    expect(mine).not.toContain(twinsOwn.id);
+    expect(mine).not.toContain(twinShared.id);
+    expect(mine).toContain(ids.privateJournal);
+    expect(JSON.stringify(await call("list_journals", { includeArchived: true }))).not.toContain("Twin");
+    expect(await call("get_journal_entries", { journalId: twinShared.id })).toEqual({ found: false });
+
+    const theirs = await sight(prisma, twinUser);
+    expect(theirs).toEqual([twinsOwn.id]);
+    expect(await call("get_journal_entries", { journalId: ids.privateJournal }, twinUser)).toEqual({ found: false });
+  });
+
   it("an account whose email isn't on a journal sees nothing of it", async () => {
     expect(await sight(prisma, other)).toEqual([otherIds.journal]);
   });
