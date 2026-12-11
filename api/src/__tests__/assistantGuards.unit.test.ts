@@ -87,13 +87,14 @@ describe("no GraphQL operation writes allowance (AC-2)", () => {
     expect(hits).toEqual([]);
   });
 
-  it("only features.ts writes allowedAt, and only the script calls allowFeature and revokeFeature", () => {
+  it("only features.ts writes allowedAt, and only the two scripts call allowFeature and revokeFeature", () => {
     const writes = files.filter(([, t]) => /allowedAt\s*:/.test(t)).map(([p]) => p.replace(/\\/g, "/"));
     expect(writes).toEqual(["services/assistant/features.ts"]);
     const callers = files
       .filter(([p, t]) => p !== "services/assistant/features.ts" && /\b(allowFeature|revokeFeature)\b/.test(t))
       .map(([p]) => p.replace(/\\/g, "/"));
-    expect(callers).toEqual(["scripts/assistantFeature.ts"]);
+    // The allow script, and the `.test` seed (AA1, AC-23), which allows `assistant` for its own account.
+    expect(callers.sort()).toEqual(["scripts/assistantFeature.ts", "scripts/seedAssistantTest.ts"]);
   });
 
   it("the SDL declares no argument or input that names allowance", () => {
