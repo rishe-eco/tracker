@@ -22,7 +22,9 @@ export type ChatProviderResolution =
  */
 export function resolveChatProvider(
   email: string | null | undefined,
-  nodeEnv: string | undefined = process.env.NODE_ENV
+  nodeEnv: string | undefined = process.env.NODE_ENV,
+  /** Each call's own timeout (the turn passes 30 000, PD-1). Left out, the adapter's default applies. */
+  timeoutMs?: number
 ): ChatProviderResolution {
   const meta = configuredProvider(nodeEnv);
   if (!meta) return { unavailable: "NO_PROVIDER" };
@@ -34,9 +36,9 @@ export function resolveChatProvider(
   const apiKey = meta.keyVar ? (process.env[meta.keyVar]?.trim() ?? "") : "";
   switch (meta.key) {
     case "deepseek":
-      return { provider: createDeepseekProvider({ apiKey }), meta };
+      return { provider: createDeepseekProvider({ apiKey, timeoutMs }), meta };
     case "mistral":
-      return { provider: createMistralProvider({ apiKey }), meta };
+      return { provider: createMistralProvider({ apiKey, timeoutMs }), meta };
     case "fake":
       return { provider: createFakeProvider(), meta };
     default:

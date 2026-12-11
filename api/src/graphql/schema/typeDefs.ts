@@ -1738,6 +1738,59 @@ export const typeDefs = gql`
     key: String!
   }
 
+  "The screen the panel was opened from (PD-16). An enum, so a path or a Reflect or journal id can't be sent (D-8)."
+  enum AssistantScreen {
+    today
+    calendar
+    focus
+    goals
+    goal
+    projects
+    project
+    actions
+    action
+    journals
+    journal
+    reflect
+    settings
+    tools
+    other
+  }
+
+  "itemId is kept only for goal, project and action, and ignored for any other screen."
+  input AssistantContextInput {
+    screen: AssistantScreen!
+    itemId: ID
+  }
+
+  "One turn. role is person or assistant; status is done, pending or failed. Failure turns carry failureCode. Provider, model, duration and tool rounds are not on the wire."
+  type AssistantTurn {
+    id: ID!
+    role: String!
+    status: String!
+    text: String
+    failureCode: String
+    replyToTurnId: ID
+    createdAt: String!
+  }
+
+  "A conversation with its turns in order, retried failures hidden. pending is true while a reply is being written."
+  type AssistantConversation {
+    id: ID!
+    createdAt: String!
+    updatedAt: String!
+    turns: [AssistantTurn!]!
+    pending: Boolean!
+  }
+
+  "A conversation in the list: the first message cut at 80 characters. No turns."
+  type AssistantConversationSummary {
+    id: ID!
+    preview: String!
+    createdAt: String!
+    updatedAt: String!
+  }
+
   # ── Reflect ───────────────────────────────────────────────────────────────
   # Spec: root-sot tracker/modules/02-reflect/02-spec.md. Build plan §6.1.
   # Every Reflect type starts with "Reflect", and this block sits BEFORE the
@@ -2661,6 +2714,10 @@ export const typeDefs = gql`
     # ── AI assistant ──
     "The assistant's state for this account. Session only; an API token is refused."
     assistantState: AssistantState!
+    "The person's conversations, newest first by last message. Session only; works whatever the switch and consent state."
+    assistantConversations: [AssistantConversationSummary!]!
+    "One conversation, or the latest when id is null (null when there is none). Session only; works whatever the switch and consent state; a pending turn past 90 s reads as failed TURN_LOST."
+    assistantConversation(id: ID): AssistantConversation
 
     # ── Reflect ──
     "Reflect: the home. Session only; an API token is refused."
@@ -3387,6 +3444,14 @@ export const typeDefs = gql`
     acceptAssistantConsent(provider: String!, transcriptionProvider: String, areaListVersion: String!): AssistantState!
     "Deletes consent and turns the assistant off. Conversations stay."
     withdrawAssistantConsent: AssistantState!
+    "Stores the message (creating the conversation when conversationId is null) and a pending reply, and returns at once. Refused ASSISTANT_DAILY_CAP (with liftsOn), ASSISTANT_REPLY_PENDING, ASSISTANT_MESSAGE_TOO_LONG, BAD_DATE_KEY."
+    sendAssistantMessage(conversationId: ID, text: String!, context: AssistantContextInput!, todayKey: String!): AssistantConversation!
+    "Asks again for a failed turn that was not retried yet, without storing the message again. Counts against the daily cap."
+    retryAssistantTurn(turnId: ID!, context: AssistantContextInput!, todayKey: String!): AssistantConversation!
+    "Deletes one conversation with its turns and proposals. Works whatever the switch and consent state."
+    deleteAssistantConversation(id: ID!): Boolean!
+    "Deletes every conversation of the account. Works whatever the switch and consent state."
+    deleteAllAssistantConversations: Boolean!
 
     # ── Reflect ──
     "Reflect: the open entry, or a new one. replacing closes only that entry."

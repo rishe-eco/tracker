@@ -1,5 +1,5 @@
 /** The assistant's refusals (build plan §6.2): `ApolloError`, an English message, `extensions.code`. */
-import { ApolloError } from "apollo-server-express";
+import { ApolloError, UserInputError } from "apollo-server-express";
 
 export type AssistantOffReason = "NOT_ALLOWED" | "NOT_ON" | "CONSENT" | "NO_PROVIDER" | "TEST_DATA_FENCE";
 
@@ -29,4 +29,26 @@ export function consentChanged(changes: string[]): ApolloError {
   return new ApolloError("What the consent covers has changed since it was shown.", "ASSISTANT_CONSENT_CHANGED", {
     changes,
   });
+}
+
+/** The daily turn cap (AC-27, AC-72). `liftsOn` is the server's next day, "YYYY-MM-DD". */
+export function dailyCap(liftsOn: string): ApolloError {
+  return new ApolloError("You've reached today's limit for the assistant. It lifts tomorrow.", "ASSISTANT_DAILY_CAP", { liftsOn });
+}
+
+export function replyPending(): ApolloError {
+  return new ApolloError("The assistant is still answering the last message.", "ASSISTANT_REPLY_PENDING");
+}
+
+export function messageTooLong(limit: number): ApolloError {
+  return new ApolloError(`A message can be at most ${limit} characters.`, "ASSISTANT_MESSAGE_TOO_LONG", { limit });
+}
+
+export function badDateKey(): ApolloError {
+  return new ApolloError("Today's date must be a Gregorian YYYY-MM-DD, within two days of the server's.", "BAD_DATE_KEY");
+}
+
+/** An empty message after trimming: no §6.2 code covers it, so the plain input error. */
+export function emptyMessage(): UserInputError {
+  return new UserInputError("A message can't be empty.");
 }

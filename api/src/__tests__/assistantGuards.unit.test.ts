@@ -31,10 +31,21 @@ const unguarded = (doc: DocumentNode, table: Record<string, string> = ASSISTANT_
   assistantOperations(doc).filter((name) => !(name in table));
 
 describe("every assistant operation has a guard class (AC-5, PD-5)", () => {
-  it("the SDL's four AA0 operations are there, and each is in the table", () => {
+  it("the SDL's four AA0 operations and AA3's six are there, and each is in the table", () => {
     const ops = assistantOperations(typeDefs);
     expect(ops.sort()).toEqual(
-      ["acceptAssistantConsent", "assistantState", "setAssistantOn", "withdrawAssistantConsent"].sort()
+      [
+        "acceptAssistantConsent",
+        "assistantState",
+        "setAssistantOn",
+        "withdrawAssistantConsent",
+        "assistantConversations",
+        "assistantConversation",
+        "deleteAssistantConversation",
+        "deleteAllAssistantConversations",
+        "sendAssistantMessage",
+        "retryAssistantTurn",
+      ].sort()
     );
     expect(unguarded(typeDefs)).toEqual([]);
   });

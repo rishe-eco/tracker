@@ -1,5 +1,5 @@
 /**
- * The assistant's switch and consent (AA0). Every resolver is wrapped by its
+ * The assistant's switch and consent (AA0), and its conversations and turns (AA3). Every resolver is wrapped by its
  * guard class from `services/assistant/guards.ts`, whose table names the class.
  * Nothing here writes allowance: that is the script's (AC-2).
  */
@@ -8,11 +8,17 @@ import { assistantOff, consentNeeded } from "../../services/assistant/errors";
 import { setFeatureOn } from "../../services/assistant/features";
 import { guard } from "../../services/assistant/guards";
 import { loadAssistantSwitch } from "../../services/assistant/state";
+import { deleteAllConversations, deleteConversation, listConversations, readConversation } from "../../services/assistant/conversations";
+import { retryTurn, sendMessage, type ContextInput } from "../../services/assistant/turns";
 
 const state = async (ctx: any) => (await loadAssistantSwitch(ctx.prisma, ctx.user.id)).state;
 
 export const assistantQueryResolvers = {
   assistantState: guard("state")((_, __: any, ctx) => state(ctx)),
+
+  /** Owner class: works whatever the switch and consent state (AC-85). */
+  assistantConversations: guard("owner")((_, __: any, ctx) => listConversations(ctx.prisma, ctx.user.id)),
+  assistantConversation: guard("owner")((_, { id }: { id?: string | null }, ctx) => readConversation(ctx.prisma, ctx.user.id, id)),
 };
 
 export const assistantMutationResolvers = {
@@ -43,4 +49,20 @@ export const assistantMutationResolvers = {
     await withdrawConsent(ctx.prisma, ctx.user.id);
     return state(ctx);
   }),
+
+  /** Stores the message and a pending reply and returns at once; the turn runs in the process (PD-1). */
+  sendAssistantMessage: guard("on")(
+    async (_, args: { conversationId?: string | null; text: string; context: ContextInput; todayKey: string }, ctx) => {
+      const { conversationId } = await sendMessage(ctx.prisma, ctx.user, args);
+      return readConversation(ctx.prisma, ctx.user.id, conversationId);
+    }
+  ),
+
+  retryAssistantTurn: guard("on")(async (_, args: { turnId: string; context: ContextInput; todayKey: string }, ctx) => {
+    const { conversationId } = await retryTurn(ctx.prisma, ctx.user, args);
+    return readConversation(ctx.prisma, ctx.user.id, conversationId);
+  }),
+
+  deleteAssistantConversation: guard("owner")((_, { id }: { id: string }, ctx) => deleteConversation(ctx.prisma, ctx.user.id, id)),
+  deleteAllAssistantConversations: guard("owner")((_, __: any, ctx) => deleteAllConversations(ctx.prisma, ctx.user.id)),
 };
