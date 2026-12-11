@@ -83,6 +83,12 @@ The first run, kept for the record: 2026-11-19, `main @ 2149e4b` · suites: API 
 - The first attempt failed every API integration file: the main checkout's generated Prisma client predated SR0. `npx prisma generate` in `api/`, then the script again.
 - Not closed: the by-hand items (Today, crossing and capture driven end to end on the founder's devices) and the open-work rows whose *needed by* names MS1.
 
+## AI assistant (`tracker/modules/06-ai-assistant/` in root-sot)
+
+| Stage | What | Record | Status |
+|---|---|---|---|
+| AA0 | The whole schema, the switch and consent: six tables, the feature script, `assistantState` and the three switch and consent mutations behind PD-5's four guard classes, the test-data fence | [AA0.md](AA0.md) | verified 2026-12-11 (ready to deploy, not pushed) |
+
 ## Fixes
 
 | Fix | Record | Status |
