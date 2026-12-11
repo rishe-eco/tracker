@@ -116,6 +116,20 @@ describe("the list (AC-54)", () => {
     await settleTurns();
     expect((await list(ctx)).map((c: any) => c.preview)).toEqual(["mine"]);
   });
+  it("reads one row per conversation for the previews, never every message (verify AA3)", async () => {
+    // Prisma's `distinct` sends no DISTINCT to SQLite: it reads every matching row and drops the rest in the engine.
+    const { ctx } = await assistantUser();
+    const c = await send(ctx, "first");
+    await settleTurns();
+    at(10);
+    await send(ctx, "second", { conversationId: c.id });
+    await settleTurns();
+    const many = vi.spyOn(prisma.assistantTurn, "findMany");
+    const first = vi.spyOn(prisma.assistantTurn, "findFirst");
+    expect((await list(ctx)).map((r: any) => r.preview)).toEqual(["first"]);
+    for (const [args] of many.mock.calls) expect((args as any)?.take).toBe(1);
+    expect(many.mock.calls.length + first.mock.calls.length).toBeGreaterThan(0);
+  });
 });
 
 describe("reading one (AC-54, AC-85)", () => {

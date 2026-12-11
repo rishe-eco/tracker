@@ -44,13 +44,18 @@ export async function listConversations(prisma: PrismaClient, userId: string): P
     select: { id: true, createdAt: true, updatedAt: true },
   });
   if (conversations.length === 0) return [];
-  const firsts = await prisma.assistantTurn.findMany({
-    where: { userId, role: "person", conversationId: { in: conversations.map((c) => c.id) } },
-    orderBy: { createdAt: "asc" },
-    distinct: ["conversationId"],
-    select: { conversationId: true, text: true },
-  });
-  const previewOf = new Map(firsts.map((t) => [t.conversationId, Array.from(t.text ?? "").slice(0, PREVIEW_CHARS).join("")]));
+  // One indexed read per conversation ([conversationId, createdAt]). Prisma's `distinct` would send no DISTINCT
+  // to SQLite and read every person turn the account ever sent, dropping all but the first in the engine.
+  const firsts = await Promise.all(
+    conversations.map((c) =>
+      prisma.assistantTurn.findFirst({
+        where: { conversationId: c.id, role: "person" },
+        orderBy: { createdAt: "asc" },
+        select: { text: true },
+      })
+    )
+  );
+  const previewOf = new Map(conversations.map((c, i) => [c.id, Array.from(firsts[i]?.text ?? "").slice(0, PREVIEW_CHARS).join("")]));
   return conversations.map((c) => ({
     id: c.id,
     preview: previewOf.get(c.id) ?? "",
