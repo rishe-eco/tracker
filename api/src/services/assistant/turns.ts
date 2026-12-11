@@ -98,6 +98,8 @@ interface Failure {
   model?: string | null;
   /** Null for a turn lost to a restart: it has no duration. */
   durationMs: number | null;
+  /** False for TURN_LOST: marking it happens when someone reads, which isn't a message, so the list's order stays put. */
+  touch?: boolean;
 }
 
 /** Stores a failure on a still-pending turn and counts it on the day the turn was counted in. Returns whether this call stored it. */
@@ -115,7 +117,7 @@ async function failTurn(prisma: PrismaClient, job: TurnJob, code: string, f: Fai
   });
   if (res.count === 0) return false;
   await countFailedTurn(prisma, job.userId, serverDayKey(job.createdAt));
-  await touchConversation(prisma, job.conversationId);
+  if (f.touch !== false) await touchConversation(prisma, job.conversationId);
   return true;
 }
 
@@ -129,6 +131,7 @@ export async function markLostTurns(prisma: PrismaClient, where: { conversationI
   for (const t of lost) {
     await failTurn(prisma, { turnId: t.id, conversationId: t.conversationId, userId: t.userId, replyToTurnId: t.replyToTurnId ?? "", createdAt: t.createdAt }, "TURN_LOST", {
       durationMs: null,
+      touch: false,
     });
   }
 }

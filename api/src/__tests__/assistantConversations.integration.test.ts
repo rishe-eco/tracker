@@ -357,4 +357,22 @@ describe("reading a lost turn", () => {
     expect(lost.turns[1]).toMatchObject({ status: "failed", failureCode: "TURN_LOST" });
     expect(await usageRows(user.id)).toMatchObject([{ failedTurns: 1, messagesSent: 1, turnsStarted: 1 }]);
   });
+
+  it("doesn't move the conversation up the list: marking a lost turn isn't a message (verify AA3)", async () => {
+    const { ctx } = await assistantUser();
+    const old = await send(ctx, "old");
+    await settleTurns();
+    await prisma.assistantTurn.updateMany({
+      where: { conversationId: old.id, role: "assistant" },
+      data: { status: "pending", text: null, durationMs: null, provider: null, model: null, toolRounds: null },
+    });
+    at(30);
+    const fresh = await send(ctx, "fresh");
+    await settleTurns();
+    expect((await list(ctx)).map((c: any) => c.id)).toEqual([fresh.id, old.id]);
+    at(200);
+    expect((await read(ctx, old.id)).turns[1].failureCode).toBe("TURN_LOST");
+    expect((await list(ctx)).map((c: any) => c.id)).toEqual([fresh.id, old.id]);
+    expect((await read(ctx, null)).id).toBe(fresh.id);
+  });
 });
