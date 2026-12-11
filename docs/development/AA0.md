@@ -2,7 +2,7 @@
 
 *The stage record for the AI assistant's AA0: what was built and decided, what is owed, what the canon must catch up on, and how it was verified.*
 
-**Version 0.1 · Status: verified; ready to deploy, not pushed · 2026-12-11 · Owner: founder** · branch `aa0-schema-switch` from `main` @ `08a8b84` (`main` and `origin/main` hadn't moved at the review, so nothing was merged in) · gate: `GATE OK` · card `tracker/modules/06-ai-assistant/briefs/AA0.md` in root-sot · reviewed by `verify AA0`, Opus, forked, on the Linux machine.
+**Version 0.2 · Status: verified and deployed · 2026-12-11 · Owner: founder** · branch `aa0-schema-switch` from `main` @ `08a8b84` (`main` and `origin/main` hadn't moved at the review, so nothing was merged in) · gate: `GATE OK` · card `tracker/modules/06-ai-assistant/briefs/AA0.md` in root-sot · reviewed by `verify AA0`, Opus, forked, on the Linux machine.
 
 ---
 
@@ -110,3 +110,5 @@ Checklist grades. §1's daily flow and content packs, §2's house rules 2–4, 6
 **Fallbacks accepted:**
 - **The image:** this machine has no Docker. Graded by `npm run build` (the Dockerfile's own build step) emitting the script, and the built `dist/` run in production mode. The image itself is checked by the founder's two commands after the deploy.
 - **The live site after the deploy:** past the ceiling, the founder's (open-work).
+
+**Deployed** 2026-12-11: `main` fast-forwarded to `7499ace` and pushed. The deploy run backed the database up (`pre-migrate-…-7499ace.db`) and ended `DEPLOYED 7499ace9ab9d8b834e40789964f8eaadf4c29acf`: https://github.com/rishe-eco/tracker/actions/runs/48781398889. The box checks above are still the founder's.
