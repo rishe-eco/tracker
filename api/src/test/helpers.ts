@@ -1,6 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import bcrypt from "bcrypt";
 import { DEFAULT_LOCALE, type RequestLocale } from "../graphql/requestLocale";
+import { normalizeEmail } from "../utils/email";
 
 // Shared Prisma client for all tests — points to test.db via DATABASE_URL env var
 export const prisma = new PrismaClient();
@@ -82,7 +83,7 @@ export async function createTestUser(overrides?: {
   const hashed = await bcrypt.hash(rawPassword, 4);
   return prisma.user.create({
     data: {
-      email: overrides?.email ?? "test@example.com",
+      email: normalizeEmail(overrides?.email ?? "test@example.com"),
       password: hashed,
       name: overrides?.name ?? "Test User",
       ...(overrides?.discoverableByEmail !== undefined && {

@@ -7,6 +7,7 @@ import { runActionGathering } from "../../services/actionGathering";
 import { isValidTagColor } from "../../services/tags";
 import { createFocusPeriod, recordLookback, updateFocusPeriod } from "../../services/focusPeriods";
 import { generateToken } from "../../services/apiTokens";
+import { normalizeEmail } from "../../utils/email";
 import {
   ensureProfile,
   logCheckEvent,
@@ -1026,7 +1027,9 @@ mutations.captureAction = requireAuth(
 );
 
 // ---- Auth ----
-mutations.register = async (_: any, { email, password }: any, ctx: any) => {
+// An email is an identity, and case doesn't matter: stored and looked up normalised (utils/email.ts).
+mutations.register = async (_: any, { email: typed, password }: any, ctx: any) => {
+  const email = normalizeEmail(typed);
   const existing = await ctx.prisma.user.findUnique({ where: { email } });
   if (existing) throw new Error("Email already in use");
   const hashed = await bcrypt.hash(password, SALT_ROUNDS);
@@ -1037,7 +1040,7 @@ mutations.register = async (_: any, { email, password }: any, ctx: any) => {
   return { token, user };
 };
 mutations.login = async (_: any, { email, password }: any, ctx: any) => {
-  const user = await ctx.prisma.user.findUnique({ where: { email } });
+  const user = await ctx.prisma.user.findUnique({ where: { email: normalizeEmail(email) } });
   if (!user) throw new Error("User not found");
   const valid = await bcrypt.compare(password, user.password);
   if (!valid) throw new Error("Incorrect password");
@@ -1243,7 +1246,7 @@ mutations.createJournal = requireAuth(async (_, { title, description, linkedGoal
       linkedGoalId: linkedGoalId ?? undefined,
       linkedProjectId: linkedProjectId ?? undefined,
       ...(!existingDefault && { defaultForUserId: ctx.user.id }),
-      accessList: { create: [{ userEmail: user.email }] },
+      accessList: { create: [{ userEmail: normalizeEmail(user.email) }] },
     },
     include: JOURNAL_INCLUDE,
   });
@@ -1281,7 +1284,7 @@ mutations.deleteJournal = requireAuth(async (_, { id }: any, ctx) => {
 
 mutations.addJournalAccess = requireAuth(async (_, { journalId, email }: any, ctx) => {
   const { journal } = await getJournalWithAccess(journalId, ctx);
-  const normalizedEmail = email.toLowerCase().trim();
+  const normalizedEmail = normalizeEmail(email);
   if (journal.accessList.some((a: any) => a.userEmail === normalizedEmail)) {
     return ctx.prisma.journal.findUnique({ where: { id: journalId }, include: JOURNAL_INCLUDE });
   }
@@ -1302,7 +1305,7 @@ mutations.addJournalAccess = requireAuth(async (_, { journalId, email }: any, ct
 mutations.removeJournalAccess = requireAuth(async (_, { journalId, email }: any, ctx) => {
   const { journal } = await getJournalWithAccess(journalId, ctx);
   if (journal.accessList.length <= 1) throw new Error("Cannot remove the last member.");
-  const record = journal.accessList.find((a: any) => a.userEmail === email);
+  const record = journal.accessList.find((a: any) => a.userEmail === normalizeEmail(email));
   if (!record) throw new Error("Email not in access list.");
   await ctx.prisma.journalAccess.delete({ where: { id: record.id } });
   return ctx.prisma.journal.findUnique({ where: { id: journalId }, include: JOURNAL_INCLUDE });
