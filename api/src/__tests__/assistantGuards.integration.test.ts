@@ -225,8 +225,12 @@ describe("the on class (wrapped around a stub, since AA0 has no operation of it)
     await (M.acceptAssistantConsent as any)(null, { provider: "deepseek", transcriptionProvider: null, areaListVersion: AREA_LIST_VERSION }, ctx);
     await expect(call(ctx)).resolves.toBe("ran");
     vi.stubEnv("NODE_ENV", "production");
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    await expect(call(ctx)).rejects.toMatchObject(off("TEST_DATA_FENCE"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const err = await call(ctx).catch((e: Error) => e);
+    expect(err).toMatchObject(off("TEST_DATA_FENCE"));
+    // verify AA0: the account is a test account; the refusal is the server's, and the message mustn't say otherwise.
+    expect((err as Error).message).not.toMatch(/isn't one|not a test account/i);
+    expect(JSON.parse(String(warn.mock.calls[0][0]))).toEqual({ event: "assistant_fence_refused", reason: "production", provider: "deepseek" });
   });
 
   it("an API token is refused first, and no user is Unauthorized", async () => {

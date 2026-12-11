@@ -8,7 +8,8 @@ const OFF_MESSAGES: Record<AssistantOffReason, string> = {
   NOT_ON: "The assistant is off.",
   CONSENT: "The assistant needs your consent before it can be used.",
   NO_PROVIDER: "The assistant isn't set up on this server.",
-  TEST_DATA_FENCE: "The assistant's provider is for test accounts only, and this isn't one.",
+  // One reason for both of the fence's causes (production, or a non-.test account), so it names neither.
+  TEST_DATA_FENCE: "The assistant's provider is for test data only, and can't serve this account here.",
 };
 
 /** Not "Unauthorized": convention 11 reads that exact string as a dead session. */
