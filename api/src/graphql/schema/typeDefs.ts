@@ -1711,6 +1711,33 @@ export const typeDefs = gql`
     agreementReversal: String!
   }
 
+  # ── AI assistant ──────────────────────────────────────────────────────────
+  # Spec: root-sot tracker/modules/06-ai-assistant/02-spec.md. Build plan §6.1.
+  # This block sits BEFORE the Reflect banner below, so Reflect's and Noticing's
+  # SDL fences, which slice from their banners, never read it.
+  "Whether the assistant is allowed, on, consented and available for this account, and why not. No journal, no text of the person's."
+  type AssistantState {
+    allowed: Boolean!
+    on: Boolean!
+    consented: Boolean!
+    consentOutOfDate: Boolean!
+    "Which of provider, transcriptionProvider and areaListVersion differ from what was consented to."
+    consentChanges: [String!]!
+    available: Boolean!
+    "NO_PROVIDER or TEST_DATA_FENCE when not available."
+    unavailableReason: String
+    provider: AssistantProvider
+    transcriptionProvider: String
+    "Area keys, in the order the consent dialog lists them."
+    areas: [String!]!
+    areaListVersion: String!
+    hasConversations: Boolean!
+  }
+
+  type AssistantProvider {
+    key: String!
+  }
+
   # ── Reflect ───────────────────────────────────────────────────────────────
   # Spec: root-sot tracker/modules/02-reflect/02-spec.md. Build plan §6.1.
   # Every Reflect type starts with "Reflect", and this block sits BEFORE the
@@ -2631,6 +2658,10 @@ export const typeDefs = gql`
     """
     noticingHistory(limit: Int): [NtcSitting!]!
 
+    # ── AI assistant ──
+    "The assistant's state for this account. Session only; an API token is refused."
+    assistantState: AssistantState!
+
     # ── Reflect ──
     "Reflect: the home. Session only; an API token is refused."
     reflectHome: ReflectHome!
@@ -3348,6 +3379,14 @@ export const typeDefs = gql`
     deleteFocusPeriod(id: ID!): Boolean!
     "answer is oriented, behind, or null (dismissed). Only once the period has ended before dateKey."
     recordFocusLookback(id: ID!, answer: String, dateKey: String!): FocusPeriod!
+
+    # ── AI assistant ──
+    "Off always; on only with current consent and a provider that can serve this account."
+    setAssistantOn(on: Boolean!): AssistantState!
+    "Consent to the provider, transcription provider and area list version the dialog showed. Refused ASSISTANT_CONSENT_CHANGED if any differs; turns the assistant on."
+    acceptAssistantConsent(provider: String!, transcriptionProvider: String, areaListVersion: String!): AssistantState!
+    "Deletes consent and turns the assistant off. Conversations stay."
+    withdrawAssistantConsent: AssistantState!
 
     # ── Reflect ──
     "Reflect: the open entry, or a new one. replacing closes only that entry."

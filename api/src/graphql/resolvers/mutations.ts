@@ -1,4 +1,5 @@
 import bcrypt from "bcrypt";
+import { assistantMutationResolvers } from "./assistant";
 import { ensureOwned, requireAuth, requireReflectSession, signToken, SALT_ROUNDS } from "../auth";
 import { ensureReflectState } from "../../services/reflect/state";
 import * as reflectEntry from "../../services/reflect/entry";
@@ -1893,5 +1894,7 @@ mutations.answerReflectEntry = reflect((_, { entryId, answer }: any, ctx) =>
 mutations.deleteReflectEntry = reflect((_, { entryId }: any, ctx) =>
   reflectEntry.remove(ctx.prisma, ctx.user.id, entryId)
 );
+
+Object.assign(mutations, assistantMutationResolvers);
 
 export const mutationResolvers = mutations;

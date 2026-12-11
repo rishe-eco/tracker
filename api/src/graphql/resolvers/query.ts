@@ -1,4 +1,5 @@
 import { requireAuth, requireReflectSession } from "../auth";
+import { assistantQueryResolvers } from "./assistant";
 import { getContent as getReflectContent, getServedPack as getReflectServedPack } from "../../services/reflect/content";
 import { getHome as getReflectHome, getOpenEntry as getOpenReflectEntry, getPast as getPastReflectEntry, listPast as listPastReflectEntries } from "../../services/reflect/entry";
 
@@ -454,6 +455,8 @@ export const queryResolvers = {
   noticingHistory: requireAuth((_, { limit }: any, ctx) =>
     getNoticingHistory(ctx.prisma, ctx.user.id, limit ?? undefined)
   ),
+
+  ...assistantQueryResolvers,
 
   // ── Reflect ──
   reflectHome: reflect(async (_, __: any, ctx) => ({

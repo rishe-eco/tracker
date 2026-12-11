@@ -363,6 +363,12 @@ model User {
   rhythmSessions      RhythmSession[]
   dayRecords          DayRecord[]
   rhythmGaps          RhythmGap[]
+  userFeatures           UserFeature[]
+  assistantConsent       AssistantConsent?
+  assistantConversations AssistantConversation[]
+  assistantTurns         AssistantTurn[]
+  assistantProposals     AssistantProposal[]
+  assistantUsageDays     AssistantUsageDay[]
 }
 
 /// A personal access token for the public API. The secret is never stored —
@@ -921,6 +927,127 @@ model RhythmGap {
   /// Set once this gap has been offered under "From the gap" (§2.3 #25).
   shownAt      DateTime?
   createdAt    DateTime      @default(now())
+}
+
+// ─── AI assistant ────────────────────────────────────────────────────────────
+// Spec: root-sot tracker/modules/06-ai-assistant/02-spec.md. Build plan:
+// 07-build-plan.md §5 AA0, §6.3. Placed BEFORE the Reflect banner below, for
+// the reason session rhythm's block gives: Reflect's fence slices from its
+// banner to Noticing's, and Noticing's from its banner to the end of the file,
+// so nothing of this module's may follow either.
+//
+// Six tables, all `onDelete: Cascade` from User: the app has no account
+// deletion path, so the cascades are what hold AC-58's "deleted with the
+// account" (D-12). UserFeature is per-account, per-key allowance and
+// switch; it is written by a server script and the person's toggle, never by a
+// GraphQL operation that grants allowance. AssistantUsageDay holds counts and
+// nothing the person wrote: no text column, no id column but userId.
+
+model UserFeature {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  key       String
+  /// Set by the server script only (AC-2). Null means not allowed.
+  allowedAt DateTime?
+  /// Set by consent (AC-8), cleared by the person or by revoke.
+  onAt      DateTime?
+  createdAt DateTime  @default(now())
+
+  @@unique([userId, key])
+}
+
+model AssistantConsent {
+  id                    String   @id @default(uuid())
+  userId                String   @unique
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  acceptedAt            DateTime @default(now())
+  provider              String
+  transcriptionProvider String?
+  areaListVersion       String
+}
+
+model AssistantConversation {
+  id          String              @id @default(uuid())
+  userId      String
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The last screen and item sent, with the item's hash.
+  contextJson String?
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  turns       AssistantTurn[]
+  proposals   AssistantProposal[]
+
+  @@index([userId, updatedAt])
+}
+
+model AssistantTurn {
+  id             String                @id @default(uuid())
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// "person" | "assistant"
+  role           String
+  /// "done" | "pending" | "failed"
+  status         String
+  text           String?
+  failureCode    String?
+  replyToTurnId  String?
+  retriedAt      DateTime?
+  provider       String?
+  model          String?
+  durationMs     Int?
+  toolRounds     Int?
+  startedAt      DateTime?
+  todayKey       String?
+  createdAt      DateTime              @default(now())
+  proposals      AssistantProposal[]
+
+  @@index([conversationId, createdAt])
+}
+
+model AssistantProposal {
+  id                String                @id @default(uuid())
+  conversationId    String
+  conversation      AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  turnId            String
+  turn              AssistantTurn         @relation(fields: [turnId], references: [id], onDelete: Cascade)
+  userId            String
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind              String
+  /// "undecided" | "pending" | "accepted" | "refused" | "partly_applied" | "failed"
+  status            String
+  payloadJson       String
+  snapshotJson      String
+  wordingJson       String
+  /// Written only by an Accept whose fields differ from the proposed wording (PD-3).
+  editedWordingJson String?
+  outcomeJson       String?
+  appliedIdsJson    String?
+  refusedWhileStale Boolean               @default(false)
+  decidedAt         DateTime?
+  createdAt         DateTime              @default(now())
+
+  @@index([conversationId])
+}
+
+model AssistantUsageDay {
+  id                   String @id @default(uuid())
+  userId               String
+  user                 User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The server's day (PD-23), "YYYY-MM-DD".
+  dayKey               String
+  /// Each message once (M1).
+  messagesSent         Int    @default(0)
+  /// Messages and Retries, for the daily cap (D-23).
+  turnsStarted         Int    @default(0)
+  byKindJson           String @default("{}")
+  failedTurns          Int    @default(0)
+  failedAccepts        Int    @default(0)
+  partlyAppliedAccepts Int    @default(0)
+
+  @@unique([userId, dayKey])
 }
 
 // ─── Reflect · the observer recount ──────────────────────────────────────────
