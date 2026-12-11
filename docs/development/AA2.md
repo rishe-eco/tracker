@@ -114,3 +114,5 @@ Checklist grades. These don't apply, because AA2 has no resolver, no screen, no 
 - **Postgres:** not run; SQLite only (flagged above).
 - **A real provider:** owed to AA11 (open-work, AA1's row).
 - **The live site after the deploy:** past the ceiling; the founder's (open-work).
+
+**Deployed** 2026-12-11: `main` fast-forwarded to `652453a` (carrying `bf3d43f`) and pushed; the push run ended `DEPLOYED 652453a8557677898bd76b40def1f204e99adf9a`: https://github.com/rishe-eco/tracker/actions/runs/48805551574.
