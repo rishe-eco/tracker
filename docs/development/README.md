@@ -89,6 +89,7 @@ The first run, kept for the record: 2026-11-19, `main @ 2149e4b` · suites: API 
 |---|---|---|---|
 | AA0 | The whole schema, the switch and consent: six tables, the feature script, `assistantState` and the three switch and consent mutations behind PD-5's four guard classes, the test-data fence | [AA0.md](AA0.md) | verified and deployed 2026-12-11 (`7499ace`) |
 | AA1 | The provider layer and the seed: one `ChatProvider` interface over DeepSeek, Mistral and the fake, the model pins, `resolveChatProvider` (the fence's one call site), `ProviderError` and its content-free log line, the `.test` seed `npm run assistant:seed-test`, the `.env.example` block | [AA1.md](AA1.md) | verified and deployed 2026-12-11 (`74c2860`, through AA1b) |
+| AA2 | Sight and the read tools: `sight` (the journals in sight, read on every call) and `pass` (the one exit), the sixteen read tools and their registry, one `ToolArgumentError`, the context header and PD-16's screen keys; nothing calls them yet | [AA2.md](AA2.md) | verified 2026-12-11, ready to deploy |
 
 ## Fixes
 
